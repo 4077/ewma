@@ -23,6 +23,10 @@ class Modifiers
             $node = &$array;
 
             if (null !== $setValue) {
+                if (!is_array($node)) {
+                    $node = [];
+                }
+
                 foreach ($pathArray as $segment) {
                     if (!isset($node[$segment]) || !is_array($node[$segment])) {
                         $node[$segment] = false;
