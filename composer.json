@@ -13,6 +13,7 @@
         "fed/ewma-module-installer-plugin": "~0.0.1",
         "fed/css": "*",
         "fed/css-fontawesome": "*",
+        "fed/clients": "*",
         "fed/clients-pusher": "*",
         "fed/ewma-access": "*",
         "fed/ewma-apps": "*",
