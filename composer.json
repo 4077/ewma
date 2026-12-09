@@ -2,6 +2,7 @@
     "name": "fed/ewma",
     "type": "ewma-module",
     "description": "ewma fw",
+    "version": "0.25.0",
     "authors": [
         {
             "name": "fed",
