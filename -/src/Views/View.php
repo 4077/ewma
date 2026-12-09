@@ -192,7 +192,10 @@ class View
                     $compiler->setCode(read($templatePath));
 
                     write($compiledTemplatePath, $compiler->compile());
-                    touch($templatePath, filemtime($compiledTemplatePath));
+
+                    if (false !== $compiledMtime = filemtime($compiledTemplatePath)) {
+                        touch($templatePath, $compiledMtime);
+                    }
                 }
 
                 $this->app->views->compiledByFilePath[$this->templatePath] = $compiledTemplatePath;
