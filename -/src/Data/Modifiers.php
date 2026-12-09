@@ -29,7 +29,7 @@ class Modifiers
 
                 foreach ($pathArray as $segment) {
                     if (!isset($node[$segment]) || !is_array($node[$segment])) {
-                        $node[$segment] = false;
+                        $node[$segment] = [];
                     }
 
                     $node = &$node[$segment];
