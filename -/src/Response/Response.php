@@ -12,7 +12,7 @@ class Response extends Service
 
     protected function boot()
     {
-        $this->proxy = \Symfony\Component\HttpFoundation\Response::create();
+        $this->proxy = new \Symfony\Component\HttpFoundation\Response();
     }
 
     protected $services = ['app'];

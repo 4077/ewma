@@ -93,7 +93,7 @@ class Access extends Service
     /**
      * @return User
      */
-    public function getUser(\ewma\access\models\User $user = null)
+    public function getUser(?\ewma\access\models\User $user = null)
     {
         if (null !== $user) {
             return $this->getOtherUser($user);

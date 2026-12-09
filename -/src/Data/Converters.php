@@ -20,7 +20,7 @@ class Converters
      */
     public static function pathToArray($path, $separator = false)
     {
-        if ($path === false || $path === '') {
+        if ($path === false || $path === null || $path === '') {
             return [];
         }
 
