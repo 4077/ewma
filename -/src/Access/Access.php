@@ -19,11 +19,20 @@ class Access extends Service
 
     private $user;
 
-    public function setUser(\ewma\access\models\User $user)
+    public function setUser(\ewma\access\models\User $user, $updateToken = false)
     {
         $this->user = new User($user);
 
         $this->updateUserSession($user->session_key);
+
+        if ($updateToken) {
+            $this->app->response->cookie(
+                $this->app->getConfig('cookies_prefix') . 't',
+                $user->token,
+                $this->app->getConfig('access/user_session_timeout'),
+                '/'
+            );
+        }
     }
 
     public function updateUserSession($sessionKey)
@@ -65,6 +74,13 @@ class Access extends Service
             $sessionKey,
             $this->app->getConfig('access/guest_session_timeout')
         );
+
+        // если не произошло ни одной записи, то пересоздаёт, для того же браузера создается новый ключ
+        // todo подумать не засрет ли базу еще сильнее
+
+        appc()->s('\ewma~access', [
+            '-' => '',
+        ]);
     }
 
     private function generateSessionKey()

@@ -6,7 +6,7 @@ class Meta extends \Controller
 
     public function set()
     {
-        $this->app->html->meta->set($this->data('name'), $this->data('content'), $this->data('http_equiv') ?? false);
+        $this->app->html->meta->set((string)$this->data('name'), str_replace('"', '', (string)$this->data('content')), $this->data('http_equiv') ?? false);
 
         return $this;
     }
@@ -33,7 +33,7 @@ class Meta extends \Controller
             $attrs['content'] = $data['content'];
 
             $tags[] = $this->c('\std\ui tag:view:meta', [
-                'attrs' => $attrs
+                'attrs' => $attrs,
             ]);
         }
 

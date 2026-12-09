@@ -4,22 +4,22 @@ class Configs extends \Controller
 {
     public function addFromModules()
     {
-        return $this->app->configs->addFromModules();
+//        return $this->app->configs->addFromModules();
     }
 
     public function rewriteFromModules()
     {
-        return $this->app->configs->rewriteFromModules();
+//        return $this->app->configs->rewriteFromModules();
     }
 
     public function updateFromModules()
     {
-        return $this->app->configs->updateFromModules();
+//        return $this->app->configs->updateFromModules();
     }
 
     public function createAbsentProfiles()
     {
-        return $this->app->configs->createAbsentProfiles();
+//        return $this->app->configs->createAbsentProfiles();
     }
 
     public function addProfile()

@@ -54,7 +54,7 @@ class Modules extends Service
                 Autoload::registerModule($namespace, $path, $dir);
 
                 if ($path && $helpers) {
-                    require_once abs_path($dir, '/-/src/helpers.php');
+                    require_once $dir . '/-/src/helpers.php';
                 }
             }
         } else {
@@ -99,7 +99,7 @@ class Modules extends Service
             Autoload::registerModule($module->namespace, $module->path, $module->dir);
 
             if ($module->path && $module->helpers) {
-                require_once abs_path($module->dir, '/-/src/helpers.php');
+                require_once $module->dir . '/-/src/helpers.php';
             }
         }
     }
@@ -157,7 +157,8 @@ class Modules extends Service
     {
         $modulePath = a2p($modulePathArray);
 
-        $moduleDir = abs_path('modules', $modulePath);
+//        $moduleDir = abs_path('modules', $modulePath);
+        $moduleDir = path('modules', $modulePath);
 
         $location = 'local';
 
@@ -223,7 +224,7 @@ class Modules extends Service
 
     private function registerVendorModules()
     {
-        $vendorDir = abs_path('modules-vendor');
+        $vendorDir = 'modules-vendor';
 
         foreach (new \DirectoryIterator($vendorDir) as $fileInfo) {
             if ($fileInfo->isDot()) {
@@ -243,7 +244,7 @@ class Modules extends Service
         $modulePath = a2p($modulePathArray);
         $isRootLevel = !$modulePathArray;
 
-        $moduleDir = abs_path('modules-vendor', $vendor, $modulePath);
+        $moduleDir = path('modules-vendor', $vendor, $modulePath);
 
         $settingsFilePath = $moduleDir . '/settings.php';
 
@@ -423,7 +424,7 @@ class Modules extends Service
     {
         $module = Module::create($settings);
 
-        $module->config = $this->app->configs->load($module);
+//        $module->config = $this->app->configs->load($module);
 
         if (file_exists($module->dir . '/-/src/helpers.php')) {
             $module->helpers = true;

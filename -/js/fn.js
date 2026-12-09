@@ -4,6 +4,18 @@ $.fn.rebind = function (e, callback) {
     return this;
 };
 
+$.fn.singleClick = function (handler) {
+    var $element = $(this);
+
+    $element.rebind("click", function (e) {
+        if (!$element.data("locked")) {
+            $element.data("locked", true);
+
+            handler(e, $element);
+        }
+    });
+};
+
 function reload() {
     setTimeout(function () {
         location.reload()

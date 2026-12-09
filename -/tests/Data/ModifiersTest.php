@@ -1,6 +1,8 @@
-<?php namespace ewma\Paths;
+<?php namespace ewma\Data;
 
-class ModifiersTest extends \PHPUnit_Framework_TestCase
+use PHPUnit\Framework\Attributes\DataProvider;
+
+class ModifiersTest extends \PHPUnit\Framework\TestCase
 {
 
 }

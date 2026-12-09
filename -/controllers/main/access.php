@@ -1,5 +1,7 @@
 <?php namespace ewma\controllers\main;
 
+// old double
+
 class Access extends \Controller
 {
     public function isUser()

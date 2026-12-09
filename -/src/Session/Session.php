@@ -114,6 +114,12 @@ class Session extends Service
         $this->readonly = true;
     }
 
+    public function resetNodes()
+    {
+        $this->nodes = [];
+        $this->newNodes = [];
+    }
+
     /**
      * Получение узла (либо экземпляра узла) или ссылки на него
      *

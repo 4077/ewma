@@ -18,7 +18,7 @@ class Git extends \Controller
 
     public function commit()
     {
-        $message = $this->data('message');
+        $message = (string)$this->data('message');
 
         $command = 'git commit -m "' . str_replace('"', '\"', $message) . '"';
 

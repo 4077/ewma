@@ -37,38 +37,81 @@ class Request extends Service
 
     public function handle()
     {
-        if ($this->proxy->isXmlHttpRequest()) {
-            $call = $this->proxy->request->get('call') or
-            $call = $this->proxy->query->get('call');
-
-            $tab = $this->proxy->request->get('tab') or
-            $tab = $this->proxy->query->get('tab');
-
-            $this->handleXmlHttpRequest(json_decode($call, true), $tab);
+        if ('Fetch' == $this->proxy->headers->get('X-Requested-With')) {
+            $this->handleFetchRequest();
+        } elseif ($this->proxy->isXmlHttpRequest()) {
+            $this->handleXmlHttpRequest();
         } else {
             $this->handleRouteRequest();
         }
     }
 
-    private function handleXmlHttpRequest($call, $tab)
+    private function handleFetchRequest()
     {
+        $requestPayload = _j($this->proxy->getContent());
+
+        $call = $requestPayload['call'] ?? ['-', []];
+        $tab = $requestPayload['tab'] ?? null;
+        $roundelay = $requestPayload['roundelay'] ?? [];
+
+        $this->handleBackgroundRequest($call, $tab, $roundelay);
+    }
+
+    private function handleXmlHttpRequest()
+    {
+        $call = _j($this->proxy->request->get('call') ?: $this->proxy->query->get('call')) ?? ['-', []];
+        $tab = $this->proxy->request->get('tab') ?: $this->proxy->query->get('tab');
+        $roundelay = _j($this->proxy->request->get('roundelay'));
+
+        $this->handleBackgroundRequest($call, $tab, $roundelay);
+    }
+
+    private function handleBackgroundRequest($call, $tab, $roundelay)
+    {
+        $this->app->roundelay->data(false, $roundelay);
+
         $this->app->mode = App::REQUEST_MODE_XHR;
         $this->app->tab = $tab;
+
+        $sDevConsoleNetworkListen = false;
+        $sDevConsoleNetworkBreak = false;
 
         if ($user = $this->app->access->getUser() and $user->isSuperuser()) {
             $whoops = new \Whoops\Run;
             $whoops->prependHandler(new \Whoops\Handler\JsonResponseHandler());
             $whoops->register();
+
+            $sDevConsoleNetwork = $this->app->ewmaController->s('\ewma\dev\console\network~');
+
+            $sDevConsoleNetworkListen = ap($sDevConsoleNetwork, 'listen');
+            $sDevConsoleNetworkBreak = ap($sDevConsoleNetwork, 'break');
+        }
+
+        if ($sDevConsoleNetworkListen) {
+            $callPath = $call[0];
+            $callDataJson = j_($call[1]);
+
+            if (false === strpos($callDataJson, '\/std-ui-dialogs main\/xhr:focus|ewma\/dev')) {
+                $this->app->ewmaController->c('\ewma\dev\console\network app:write', [
+                    'timestamp' => time(),
+                    'tab'       => $this->app->tab,
+                    'call'      => $call,
+                ]);
+
+                $this->app->ewmaController->c('\ewma\dev\console\network~:reload');
+            }
         }
 
         $this->renderLogString($call);
 
-        if ('#' == substr($call[0], 0, 1)) {
-            $handlerSource = substr($call[0], 1);
+        if ($call[0] != '-') {
+            if ('#' == substr($call[0], 0, 1)) {
+                $handlerSource = substr($call[0], 1);
 
-            handlers()->render($handlerSource, $call[1]);
-        } else {
-            $this->app->requestHandlerController->_call($call)->perform(Controller::XHR);
+                handlers()->render($handlerSource, $call[1]);
+            } else {
+                $this->app->requestHandlerController->_call($call)->perform(Controller::XHR);
+            }
         }
 
         $this->app->response->sendAppResponse();
@@ -77,13 +120,28 @@ class Request extends Service
     private function handleRouteRequest()
     {
         $this->app->mode = App::REQUEST_MODE_ROUTE;
+        $this->app->tab = h(8);
 
         if ($user = $this->app->access->getUser() and $user->isSuperuser()) {
             $whoops = new \Whoops\Run;
             $handler = new \Whoops\Handler\PrettyPageHandler;
 
-            $handler->setEditor(function ($file, $line) {
-                return "phpstorm://open/?file=$file&line=$line";
+            $handler->setEditor(function ($filePath, $line) {
+                $appConfig = $this->app->getConfig();
+
+                if (ap($appConfig, 'docker/use')) {
+                    $appRoot = ap($appConfig, 'docker/services/php/root');
+                } else {
+                    $appRoot = ap($appConfig, 'app/root');
+                }
+
+                $appRoot = (string)$appRoot;
+
+                if (substr($filePath, 0, strlen((string)$appRoot)) == $appRoot) {
+                    $filePath = trim_l_slash(substr($filePath, strlen((string)$appRoot)));
+                }
+
+                return 'phpstorm://open/?app=' . $this->app->getAppName() . '&file=' . $filePath . '&line=' . $line;
             });
 
             $whoops->prependHandler($handler);

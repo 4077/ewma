@@ -44,11 +44,11 @@ class Html extends Service
     public function setTitle($value)
     {
         if ($this->app->mode == \ewma\App\App::REQUEST_MODE_ROUTE) {
-            $this->title = $value;
+            $this->title = str_replace('"', '', $value);
         }
 
         if ($this->app->mode == \ewma\App\App::REQUEST_MODE_XHR) {
-            $this->controller->jquery("title")->html($value);
+            $this->controller->jquery("title")->html(str_replace('"', '', $value));
         }
 
         return $this;
@@ -57,6 +57,22 @@ class Html extends Service
     public function getTitle()
     {
         return $this->title;
+    }
+
+    // canonical url
+
+    private $canonicalUrl;
+
+    public function setCanonicalUrl($value)
+    {
+        $this->canonicalUrl = $value;
+
+        return $this;
+    }
+
+    public function getCanonicalUrl()
+    {
+        return $this->canonicalUrl;
     }
 
     // favicon
@@ -196,7 +212,7 @@ class Html extends Service
     {
         return $this->controller->c('>container:view|' . $name, [
             'content' => $content,
-            'class'   => $class
+            'class'   => $class,
         ]);
     }
 

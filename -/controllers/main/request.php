@@ -6,7 +6,7 @@ class Request extends \Controller
     {
         $html = $this->app->html->up();
 
-        $routers = $this->_config('routers');
+        $routers = $this->_appConfig('app/routers');
 
         foreach ((array)$routers as $routerPath => $htmlWrapper) {
             $routerResponse = $this->c($routerPath)->getResponse();

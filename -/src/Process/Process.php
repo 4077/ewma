@@ -44,7 +44,7 @@ class Process
 
         jwrite($dispatcher->getXPidFilePath($process->xpid), [
             'output'   => false,
-            'progress' => false
+            'progress' => false,
         ]);
 
         $dispatcher->xpidsMapAdd($process->pid, $process->xpid);
@@ -145,7 +145,7 @@ class Process
             if ($this->lockName) {
                 $lockFile = $this->dispatcher->getLockFile($this->lockName);
 
-                if ($this->hasLock($lockFile)) {
+                if (is_resource($lockFile) && $this->hasLock($lockFile)) {
                     $locked = true;
                 }
             }
@@ -162,8 +162,8 @@ class Process
                 jwrite($this->inputFilePath, $input);
 
                 $processHandlerData = [
-                    app()->getConfig('name') => $this->pid,
-                    'call'                   => $this->call
+                    app()->getConfig('app/label') . ' ' . app()->getConfig('env/name') => $this->pid,
+                    'call'                                                             => $this->call
                 ];
 
                 $userArg = '';
@@ -171,13 +171,11 @@ class Process
                     $userArg = ' -u \'' . $this->user->login . '\'';
                 }
 
-                $command = 'nohup ./cli' . $userArg . ' -j \'' . str_replace("'", "'\''", j_(['processHandler:handle', $processHandlerData])) . '\' >> ' . app()->root . 'logs/proc.log 2>&1 &';
-
-                $this->dispatcher->log('PROC ' . $command);
+                $command = 'nohup ./cli' . $userArg . ' -j \'' . str_replace("'", "'\''", j_(['processHandler:handle', $processHandlerData])) . '\' 2>&1 | ./cli-dt >> logs/proc.log &';
 
                 $cwd = getcwd();
                 chdir(app()->root);
-                exec($command);
+                exec($command, $output);
                 chdir($cwd);
 
                 $this->run = true;
@@ -316,10 +314,30 @@ class Process
     }
 
     //
+    // READ progress
+    //
+
+    public function _progress()
+    {
+        return jread($this->progressFilePath);
+    }
+
+    //
     // WRITE input
     //
 
     private $input;
+
+    /**
+     * для перепрочтения перед записью
+     * иначе в разных экземплярах содержимое input получается разным
+     *
+     * todo надо провести какой-то тест под большой нагрузкой, не будет ли чего путаться
+     */
+    private function readInput()
+    {
+        $this->input = jread($this->inputFilePath);
+    }
 
     private function writeInput()
     {
@@ -330,6 +348,8 @@ class Process
 
     public function input_($path, $value)
     {
+        $this->readInput();
+
         ap($this->input, $path, $value);
 
         $this->writeInput();
@@ -337,6 +357,8 @@ class Process
 
     public function inputAA($data)
     {
+        $this->readInput();
+
         aa($this->input, $data);
 
         $this->writeInput();
@@ -344,6 +366,8 @@ class Process
 
     public function inputRA($data)
     {
+        $this->readInput();
+
         ra($this->input, $data);
 
         $this->writeInput();
@@ -351,6 +375,8 @@ class Process
 
     public function inputRR($data)
     {
+        $this->readInput();
+
         $this->input = $data;
 
         $this->writeInput();

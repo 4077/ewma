@@ -27,6 +27,16 @@ class Controllers extends Service
         }
     }
 
+    public function getControllers() // todo del, tmp debug (pusher queue)
+    {
+        return $this->controllersById;
+    }
+
+    public function getControllersCount() // todo del, tmp debug (pusher queue)
+    {
+        return count($this->controllersById);
+    }
+
     public function getNodeController($callPath, Controller $caller)
     {
         [$callPath, $instance] = $this->explodeToPathAndInstance($callPath, $caller);
@@ -128,7 +138,7 @@ class Controllers extends Service
 
             $module = $this->app->modules->getByPath($modulePath);
 
-            if (null !== $module) {
+            if ($module) {
                 $controllerClassName = $module->namespace . '\\controllers\\' . implode('\\', explode('/', $nodePath));
 
                 /**
@@ -166,7 +176,7 @@ class Controllers extends Service
         if (false !== strpos($path, '|')) {
             [$path, $instance] = explode('|', $path);
 
-            if (!$instance) {
+            if ($instance === '') {
                 $instance = $caller->__meta__->instance;
             }
         }
@@ -183,7 +193,7 @@ class Controllers extends Service
         if (false !== strpos($callPath, '|')) {
             [$callPath, $instance] = explode('|', $callPath);
 
-            if (!$instance) {
+            if ($instance === '') {
                 $instance = $caller->__meta__->instance;
             }
         }
@@ -192,7 +202,7 @@ class Controllers extends Service
 
         $absPath = $this->app->paths->resolve($path, $caller->__meta__->absPath);
 
-        $output = $absPath . ($method ? ':' . $method : '') . ($args !== null ? ':' . $args : '') . (!empty($instance) ? '|' . $instance : '');
+        $output = $absPath . ($method ? ':' . $method : '') . ($args !== null ? ':' . $args : '') . (isset($instance) && $instance !== '' ? '|' . $instance : '');
 
         return $output;
     }

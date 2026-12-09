@@ -1,0 +1,209 @@
+// head {
+@__nodeId__: ~"ewma__main_html_dev_nodesNav";
+// }
+
+.@{__nodeId__} {
+    @controllers_color: #8070BA;
+    @controllers_dark_color: #594a81;
+    @controllers_pale_color: #dee3fb;
+
+    @js_color: #ff7171;
+    @js_dark_color: #904848;
+    @js_pale_color: #f3ded3;
+
+    @css_color: #7dad28;
+    @css_dark_color: #567d21;
+    @css_pale_color: #cbf8cb;
+
+    @less_color: #51a8d0;
+    @less_dark_color: #215f9a;
+    @less_pale_color: #d4f2fc;
+
+    @templates_color: #e7e08d;
+    @templates_dark_color: #954a00;
+    @templates_pale_color: #f3f9cf;
+
+    @session_color: #ff6262;
+    @session_dark_color: #833838;
+    @session_pale_color: #fff4ee;
+
+    @storage_color: #34a5eb;
+    @storage_dark_color: #215881;
+    @storage_pale_color: #b0deff;
+
+
+    padding: 10px;
+    background-color: #fff;
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.25);
+
+    table {
+
+        tr {
+
+            td {
+                cursor: pointer;
+
+                .module_namespace {
+                    padding: 5px;
+
+                    text-align: right;
+                }
+
+                .node_path {
+                    padding: 5px;
+
+                    font-weight: bold;
+                }
+
+                .types {
+                    display: flex;
+
+                    .type {
+                        cursor: pointer;
+                        width: 24px;
+                        height: 24px;
+                        opacity: 0.4;
+
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+
+                        .circle {
+                            width: 6px;
+                            height: 6px;
+                            background-color: #E0E0E0;
+                            border-radius: 4px;
+
+                            &.has_data {
+                                width: 12px;
+                                height: 12px;
+                                border-radius: 8px;
+
+                                &.controller {
+                                    background-color: @controllers_color;
+                                }
+
+                                &.js {
+                                    background-color: @js_color;
+                                }
+
+                                &.css {
+                                    background-color: @css_color;
+                                }
+
+                                &.less {
+                                    background-color: @less_color;
+                                }
+
+                                &.template {
+                                    background-color: @templates_color;
+                                }
+
+                                &.session {
+                                    background-color: @session_color;
+                                    color: #FFFFFF;
+                                }
+
+                                &.storage {
+                                    background-color: @storage_color;
+                                    color: #FFFFFF;
+                                }
+                            }
+
+                            &.session, &.storage {
+                                margin: 5px;
+                                width: 17px;
+                                height: 17px;
+                                line-height: 15px;
+                                border-radius: 4px;
+                                text-align: center;
+                                font-weight: normal;
+                            }
+                        }
+
+                        &:hover {
+                            background-color: #C8C8C8;
+
+                            .circle {
+
+                                &.controller {
+                                    background-color: @controllers_dark_color;
+                                }
+
+                                &.js {
+                                    background-color: @js_dark_color;
+                                }
+
+                                &.css {
+                                    background-color: @css_dark_color;
+                                }
+
+                                &.less {
+                                    background-color: @less_dark_color;
+                                }
+
+                                &.template {
+                                    background-color: @templates_dark_color;
+                                }
+
+                                &.has_data {
+
+                                    &.controller {
+                                        background-color: @controllers_pale_color;
+                                    }
+
+                                    &.js {
+                                        background-color: @js_pale_color;
+                                    }
+
+                                    &.css {
+                                        background-color: @css_pale_color;
+                                    }
+
+                                    &.less {
+                                        background-color: @less_pale_color;
+                                    }
+
+                                    &.template {
+                                        background-color: @templates_pale_color;
+                                    }
+                                }
+                            }
+
+                            &.controller {
+                                background-color: @controllers_color;
+                            }
+
+                            &.js {
+                                background-color: @js_color;
+                            }
+
+                            &.css {
+                                background-color: @css_color;
+                            }
+
+                            &.less {
+                                background-color: @less_color;
+                            }
+
+                            &.template {
+                                background-color: @templates_color;
+                            }
+                        }
+                    }
+                }
+            }
+
+            &:hover {
+
+                td {
+                    background-color: #F0F0F0;
+                }
+            }
+        }
+    }
+
+    .node {
+        padding: 5px;
+    }
+}

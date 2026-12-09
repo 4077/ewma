@@ -27,6 +27,10 @@ class Html extends \Controller
 
         $this->app->response->provideCommonJs();
 
+        if ($this->isSuperuser()) {
+            $this->c('\std\ui\dialogs~:addContainer:ewma/dev');
+        }
+
         $this->widget(":body");
 
         $v->assign([
@@ -35,11 +39,15 @@ class Html extends \Controller
                        'TITLE'        => $this->app->html->getTitle(),
                        'META'         => $this->c('>meta:view'),
                        'ASSETS'       => $this->c('>assets:view'),
-                       'CONTENT'      => $this->app->html->getContent()
+                       'CONTENT'      => $this->app->html->getContent(),
                    ]);
 
         if ($favicon = $this->app->html->getFavicon()) {
             $v->assign('favicon', ['HREF' => $favicon]);
+        }
+
+        if ($canonicalUrl = $this->app->html->getCanonicalUrl()) {
+            $v->assign('canonical', ['HREF' => $canonicalUrl]);
         }
 
         foreach ($this->app->html->getContainers() as $container) {
@@ -53,7 +61,7 @@ class Html extends \Controller
 
     public function setTitle()
     {
-        $this->app->html->setTitle($this->data('content'));
+        $this->app->html->setTitle(str_replace('"', '', (string)$this->data('content')));
 
         return $this;
     }

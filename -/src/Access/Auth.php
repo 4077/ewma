@@ -12,7 +12,7 @@ class Auth extends Service
      */
     public $app = App::class;
 
-    public function process()
+    public function perform()
     {
         if (!$this->app->access->getUser()) {
             if (!$this->tryByUserToken()) {

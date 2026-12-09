@@ -14,6 +14,18 @@ class Transformer
         return $output;
     }
 
+    public static function getCollectedRowsByField($rows, $field)
+    {
+        $rows = $rows ?: [];
+
+        $output = [];
+        foreach ($rows as $row) {
+            $output[$row->$field][] = $row;
+        }
+
+        return $output;
+    }
+
     public static function getRowsById($rows)
     {
         return self::getRowsByField($rows, 'id');

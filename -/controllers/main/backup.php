@@ -1,31 +1,33 @@
 <?php namespace ewma\controllers\main;
 
+// todo del
+
 class Backup extends \Controller
 {
-    public function run()
-    {
-        $envId = $this->data('env_id');
-
-        if (!$envId || $this->_env($envId)) {
-            $this->log('run');
-
-            $this->cleanOld();
-
-            $targetDir = $this->getTargetDir();
-
-            $this->log('target dir: ' . $targetDir);
-
-            $this->writeComment($targetDir);
-            $this->makeDump($targetDir);
-            $this->writeInfo($targetDir);
-
-            if ($this->data('files')) {
-                $this->makeFilesArchive($targetDir);
-            }
-
-            return 'backup to ' . $targetDir;
-        }
-    }
+//    public function run()
+//    {
+//        $envId = $this->data('env_id');
+//
+//        if (!$envId || $this->_env($envId)) {
+//            $this->log('run');
+//
+//            $this->cleanOld();
+//
+//            $targetDir = $this->getTargetDir();
+//
+//            $this->log('target dir: ' . $targetDir);
+//
+//            $this->writeComment($targetDir);
+////            $this->makeDump($targetDir);
+//            $this->writeInfo($targetDir);
+//
+//            if ($this->data('files')) {
+//                $this->makeFilesArchive($targetDir);
+//            }
+//
+//            return 'backup to ' . $targetDir;
+//        }
+//    }
 
     private function getTypeDir()
     {
@@ -33,7 +35,7 @@ class Backup extends \Controller
 
         $mntPath = dataSets()->get('ewma/backup::mnt_path');
 
-        return path('mnt/', $mntPath, $this->_env(), $type);
+        return path('mnt/', $mntPath, $this->_envName(), $type);
     }
 
     private function getTargetDir()
@@ -86,20 +88,20 @@ class Backup extends \Controller
         write($targetDir . '/info.txt', implode(PHP_EOL, $lines));
     }
 
-    private function makeDump($targetDir)
-    {
-        $user = app()->getConfig('databases/default/user');
-        $pass = app()->getConfig('databases/default/pass');
-        $name = app()->getConfig('databases/default/name');
-
-        $this->log('make dump...');
-
-        start_time();
-
-        exec('mysqldump -u ' . $user . ' -p' . $pass . ' ' . $name . ' > ' . $targetDir . '/' . $name . '.sql');
-
-        $this->log('...done in ' . end_time());
-    }
+//    private function makeDump($targetDir)
+//    {
+//        $user = app()->getConfig('databases/default/user');
+//        $pass = app()->getConfig('databases/default/pass');
+//        $name = app()->getConfig('databases/default/name');
+//
+//        $this->log('make dump...');
+//
+//        start_time();
+//
+//        exec('mysqldump -u ' . $user . ' -p' . $pass . ' ' . $name . ' > ' . $targetDir . '/' . $name . '.sql');
+//
+//        $this->log('...done in ' . end_time());
+//    }
 
     private function makeFilesArchive($targetDir)
     {
@@ -118,7 +120,7 @@ class Backup extends \Controller
                 'Y' => 60 * 24 * 365
             ];
 
-            if (preg_match('/^(\d+)([mhdwMY]?)$/', $ttl, $match)) {
+            if (preg_match('/^(\d+)([mhdwMY]?)$/', (string)$ttl, $match)) {
                 $value = $match[1];
                 $units = $match[2];
 

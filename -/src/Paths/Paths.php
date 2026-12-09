@@ -39,7 +39,7 @@ class Paths extends Service
      */
     public function getMasterModuleAbsPath($basePath)
     {
-        list($modulePath,) = $this->separateAbsPath($basePath);
+        [$modulePath,] = $this->separateAbsPath($basePath);
 
         $module = $this->app->modules->getByPath($modulePath);
 
@@ -64,7 +64,7 @@ class Paths extends Service
         $absPath = $this->resolve($path, $controller->__meta__->absPath);
 
         if (!isset($this->resolvedNodesFilesPaths[$controller->__meta__->absPath][(string)$path][$nodeType])) {
-            list($modulePath, $nodePath) = $this->separateAbsPath($absPath);
+            [$modulePath, $nodePath] = $this->separateAbsPath($absPath);
 
             $node = $controller->n($path);
 
@@ -140,7 +140,7 @@ class Paths extends Service
      *
      * Normalize path
      *
-     * @param   string $path
+     * @param string $path
      *
      * @return  string normalized path
      */

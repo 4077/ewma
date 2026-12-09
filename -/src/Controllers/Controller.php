@@ -5,6 +5,7 @@ use ewma\Route\Route;
 use ewma\Route\ResolvedRoute;
 use ewma\Views\View;
 
+#[\AllowDynamicProperties]
 class Controller
 {
     public $app;
@@ -171,8 +172,7 @@ class Controller
             if (null === $value) {
                 return false;
             } else {
-                // todo что за null !== $this
-                if (null !== $this && in($type, 'array, bool, float, int, numeric, object, resource, string, scalar')) {
+                if (in($type, 'array, bool, float, int, numeric, object, resource, string, scalar')) {
                     if ($type == 'int') {
                         $is = ctype_digit($value);
                     } else {
@@ -365,31 +365,7 @@ class Controller
     }
 
     /**
-     * Конфигурация модуля или ее узел
-     *
-     * @param bool|string $path
-     *
-     * @return array|null
-     */
-    public function _config($path = false)
-    {
-        return ap($this->__meta__->module->config, $path);
-    }
-
-    /**
-     * Конфигурация master-модуля или ее узел
-     *
-     * @param bool|string $path
-     *
-     * @return null
-     */
-    public function _masterConfig($path = false)
-    {
-        return ap($this->_masterModule()->config, $path);
-    }
-
-    /**
-     * Конфигурация приложения (корневого модуля) или ее узел
+     * Конфигурация приложения или ее узел
      *
      * @param bool|string $path
      *
@@ -400,15 +376,39 @@ class Controller
         return $this->app->getConfig($path);
     }
 
-    public function _env($in = null)
+    public function _appName()
     {
-        $env = $this->app->getEnv();
+        return $this->app->getAppName();
+    }
 
-        if (null == $in) {
-            return $env;
-        } else {
-            return in($env, $in);
+    public function _appNameIn($appNames)
+    {
+        return in($this->app->getAppName(), $appNames);
+    }
+
+    public function _envName($full = false)
+    {
+        return $full ? $this->app->getEnvFullName() : $this->app->getEnvName();
+    }
+
+    public function _envFullName()
+    {
+        return $this->app->getEnvFullName();
+    }
+
+    public function _envNameIn($envsNames)
+    {
+        $currentEnvFullName = $this->app->getEnvFullName();
+
+        foreach (l2a($envsNames) as $envName) {
+            $envFullName = $this->app->getEnvFullName($envName);
+
+            if ($envFullName == $currentEnvFullName) {
+                return true;
+            }
         }
+
+        return false;
     }
 
     public function _user($field = false)
@@ -654,7 +654,7 @@ class Controller
             $callData = $data;
         }
 
-        $command = 'nohup ./cli -j \'' . str_replace("'", "'\''", j_([$callPath, $callData])) . '\' >> ' . $this->app->root . 'logs/async.log 2>&1 &'; // todo /dev/null
+        $command = 'nohup ./cli -j \'' . str_replace("'", "'\''", j_([$callPath, $callData])) . '\' 2>&1 | ./cli-dt >> logs/async.log 2>&1 &';
 
         $this->log('ASYNC ' . $command);
 
@@ -663,7 +663,29 @@ class Controller
         exec($command, $output);
         chdir($cwd);
 
-        return $output;
+//        $command = 'nohup ./cli -j \'' . str_replace("'", "'\''", j_([$callPath, $callData])) . '\' 2>&1 &';
+//
+//        $this->log('ASYNC ' . $command);
+//
+//        $cwd = getcwd();
+//
+//        chdir($this->app->root);
+//
+//        $process = proc_open($command, [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+//
+//        if (is_resource($process)) {
+//            $file = fopen('logs/async.log', 'a+');
+//
+//            fwrite($file, $command);
+//
+//            while ($out = fgets($pipes[1])) {
+//                fwrite($file, '[' . dt() . '] ' . $out);
+//            }
+//
+//            fclose($file);
+//        }
+//
+//        chdir($cwd);
     }
 
     function proc($path = false, $data = [], $dataMappings = null)
@@ -815,7 +837,7 @@ class Controller
     {
         $d = &$this->d($path);
 
-        remap($this->data, $d, $mappings);
+        remap($this->data, $d, $mappings, true);
 
         return $d;
     }
@@ -878,7 +900,7 @@ class Controller
 
         $dataNode = &ap($node, $dataPath);
 
-        if ($data) {
+        if ($data) { // todo из-за этого не получается установить пустой массив по умолчанию
             if ($mergeMode == AA) {
                 aa($dataNode, $data);
             }

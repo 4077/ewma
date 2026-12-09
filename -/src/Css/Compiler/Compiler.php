@@ -107,6 +107,14 @@ class Compiler
                     false === strpos($url, 'data:')
                 ) {
                     $url = str_replace(['"', '\''], '', $url);
+
+                    $queryString = '';
+                    $questionPos = strpos($url, '?');
+                    if (false !== $questionPos) {
+                        $queryString = substr($url, $questionPos);
+                        $url = substr($url, 0, $questionPos);
+                    }
+
                     $fileDirPath = path_slice($url, 0, -1);
 
                     $sourceFileAbsPath = abs_path($sourceDirPath, $url);
@@ -145,7 +153,13 @@ class Compiler
 
                             copy($sourceFileAbsPath, $targetFileAbsPath);
 
-                            $css = preg_replace('/url\([\'|"]?' . str_replace('/', '\/', $url) . '[\'|"]?\)/Us', 'url(\'/' . $targetFilePath . '\')', $css);
+                            $originalUrlPattern = str_replace('/', '\/', $url) . preg_quote($queryString, '/');
+
+                            $css = preg_replace(
+                                '/url\([\'|"]?' . $originalUrlPattern . '[\'|"]?\)/Us',
+                                'url(\'/' . $targetFilePath . $queryString . '\')',
+                                $css
+                            );
                         }
                     }
                 }

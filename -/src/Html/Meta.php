@@ -33,14 +33,14 @@ class Meta extends Service
     {
         if ($this->app->mode == App::REQUEST_MODE_ROUTE) {
             $this->tags[$name] = [
-                'content' => str_replace('\"', '"', $content),
-                'equiv'   => $httpEquiv
+                'content' => str_replace('"', '', $content),
+                'equiv'   => $httpEquiv,
             ];
         }
 
         if ($this->app->mode == App::REQUEST_MODE_XHR) {
-            appc()->jquery("meta[name='" . $name . "']")->attr("content", $content);
-            appc()->jquery("meta[http-equiv='" . $name . "']")->attr("content", $content);
+            appc()->jquery("meta[name='" . $name . "']")->attr("content", str_replace('"', '', $content));
+            appc()->jquery("meta[http-equiv='" . $name . "']")->attr("content", str_replace('"', '', $content));
         }
 
         return $this;

@@ -25,8 +25,8 @@ class Openssl extends Service
         $this->cipher = $this->app->getConfig('openssl/cipher');
         $this->ivlen = $this->app->getConfig('openssl/ivlen');
 
-        $this->key = read(abs_path('config/.openssl/key'));
-        $this->iv = read(abs_path('config/.openssl/iv'));
+        $this->key = read('config/.openssl/key');
+        $this->iv = read('config/.openssl/iv');
     }
 
     public function encrypt($string, $raw = false)

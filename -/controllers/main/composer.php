@@ -4,7 +4,7 @@ class Composer extends \Controller
 {
     public function install()
     {
-        $command = 'composer --ansi install';
+        $command = abs_path('composer.phar') . ' --ansi install';
 
         $process = proc_open(
             $command,

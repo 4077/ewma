@@ -104,7 +104,7 @@ class User
             }
 
             if (false !== strpos($path, ':')) {
-                list($moduleNamespace, $permissionPattern) = explode(':', $path);
+                [$moduleNamespace, $permissionPattern] = explode(':', $path);
 
                 if ($moduleNamespace == '^') {
                     $moduleNamespace = $controller->_masterModule()->namespace;

@@ -48,6 +48,12 @@ class Storage extends Service
         $this->readonly = true;
     }
 
+    public function resetNodes()
+    {
+        $this->nodes = [];
+        $this->newNodes = [];
+    }
+
     /**
      * Получение узла или ссылки на него
      *

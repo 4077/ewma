@@ -13,14 +13,16 @@ var ewma = {
         requests: 0,
         events:   {
             bind:    0,
-            trigger: 0
+            trigger: 1
         }
     },
 
     appData: {
         url: false,
 
-        tab: Math.random().toString(36).substring(2),
+        tab: false,
+
+        roundelay: {},
 
         css: {
             loaded: []
@@ -33,22 +35,39 @@ var ewma = {
         nodes: []
     },
 
+    roundelay: function (data) {
+        ewma.appData.roundelay = $.extend(ewma.appData.roundelay, data || {});
+    },
+
+    getBrowserId: function () {
+        var browserId = $.cookie('browser_id');
+
+        if (!browserId) {
+            browserId = Math.random().toString(36).substring(2);
+
+            $.cookie('browser_id', browserId, {expires: 10000, path: '/'});  // hardcode
+        }
+
+        return browserId;
+    },
+
     responseHandler: function (response) {
 
         if (response) {
-            // ewma.appData.css.checkVersion(response.css.version);
-            // ewma.appData.js.checkVersion(response.js.version);
-
             ewma.processResponse(response);
         }
     },
 
     requests: 0,
 
+    useFetch: 0,
+
     request: function (path, data, handler, quiet) {
         data = data || {};
         handler = handler || ewma.responseHandler;
         quiet = quiet || false;
+
+        var requestId = Math.random().toString(36).substring(2);
 
         ewma.requests++;
 
@@ -57,50 +76,102 @@ var ewma = {
         }
 
         if (ewma.log.requests) {
-            p({log: 'request', path: path, data: data, handler: handler, quiet: quiet});
+            p({
+                date:    new Date().toString(),
+                log:     'request ' + requestId,
+                path:    path,
+                data:    data,
+                handler: handler,
+                quiet:   quiet,
+            });
         }
 
         ewma.trigger("before_request");
 
-        $.ajax({
-            type:    "POST",
-            url:     ewma.appData.url,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-            data:    {
-                call: JSON.stringify([path, data]),
-                tab:  ewma.appData.tab
-            },
-            success: function (response) {
-                ewma.requests--;
+        if (this.useFetch) {
+            fetch(ewma.appData.url, {
+                method:  "POST",
+                headers: {
+                    'X-Requested-With': 'Fetch',
+                },
+                body:    JSON.stringify({
+                    call:      [path, data],
+                    roundelay: ewma.appData.roundelay,
+                    tab:       ewma.appData.tab,
+                })
+            }).then(function (response) {
+                if (response.status !== 200) {
+                    response.json().then(function (data) {
+                        ewma.requests--;
 
-                if (ewma.log.requests) {
-                    p({log: 'response', response: response});
-                }
-
-                handler(response);
-
-                ewma.ui.XHRError.remove();
-                ewma.ui.waiting.remove();
-
-                setTimeout(function () {
-                    ewma.trigger("after_request");
-                });
-            },
-            error:   function (response) {
-                ewma.requests--;
-
-                ewma.ui.waiting.remove();
-
-                if (isset(response.responseJSON) && isset(response.responseJSON.error)) { // todo
-                    ewma.ui.XHRError.show(response.responseJSON.error);
-                    ewma.ui.waiting.show(true);
+                        if (isset(data.error)) {
+                            ewma.ui.XHRError.show(data.error);
+                            ewma.ui.waiting.show(true);
+                        } else {
+                            p('EMPTY RESPONSE');
+                        }
+                    });
                 } else {
-                    p('EMPTY RESPONSE');
+                    response.json().then(function (data) {
+                        ewma.requests--;
+
+                        ewma.ui.XHRError.remove();
+                        ewma.ui.waiting.remove();
+
+                        handler(data);
+
+                        setTimeout(function () {
+                            ewma.trigger("after_request");
+                        });
+                    });
                 }
-            }
-        });
+            });
+        } else {
+            $.ajax({
+                type:    "POST",
+                url:     ewma.appData.url,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                data:    {
+                    call:      JSON.stringify([path, data]),
+                    roundelay: JSON.stringify(ewma.appData.roundelay), // тут почему то устаревшее значение при открытии по ссылке
+                    tab:       ewma.appData.tab,
+                },
+                success: function (response) {
+                    ewma.requests--;
+
+                    if (ewma.log.requests) {
+                        p({
+                            date:     new Date().toString(),
+                            log:      'response ' + requestId,
+                            response: response,
+                        });
+                    }
+
+                    handler(response);
+
+                    ewma.ui.XHRError.remove();
+                    ewma.ui.waiting.remove();
+
+                    setTimeout(function () {
+                        ewma.trigger("after_request");
+                    });
+                },
+                error:   function (response) {
+                    ewma.requests--;
+
+                    ewma.ui.waiting.remove();
+
+                    if (isset(response.responseJSON) && isset(response.responseJSON.error)) { // todo
+                        ewma.ui.XHRError.show(response.responseJSON.error);
+                        ewma.ui.waiting.show(true);
+                    } else {
+                        p('EMPTY RESPONSE');
+                    }
+                }
+            });
+        }
     },
 
     multirequest: {
@@ -136,7 +207,7 @@ var ewma = {
 
     processResponse: function (data) {
         if (data) {
-            var i, url;
+            var i;
 
             for (i in data.css.hrefs) {
                 if (!in_array(data.css.hrefs[i], ewma.appData.css.loaded)) {
@@ -153,6 +224,8 @@ var ewma = {
                     ewma.appData.js.loaded.push(data.js.hrefs[i]);
                 }
             }
+
+            ewma.roundelay(data.roundelay);
 
             ewma.processInstructions(data.instructions);
 
@@ -219,6 +292,12 @@ var ewma = {
 
     nodes: {},
 
+    node: function (nodeId) { // todo ...
+        if (isset(ewma.nodes[nodeId])) {
+            return ewma.nodes[nodeId];
+        }
+    },
+
     eventContainers: [],
 
     commonEventsContainer: $('<div class="common_events_container"></div>'),
@@ -257,6 +336,7 @@ var ewma = {
         if (this.log.events.trigger) {
             if (eventName !== 'before_request' && eventName !== 'after_request') {
                 p('trigger:   ' + eventName);
+                p(args);
             }
         }
 
@@ -275,53 +355,67 @@ var ewma = {
         return execute_function_by_name(parts[1], $(parts[0]), "instance");
     },
 
+    wAll: function (path, callback) {
+        var parts = path.split("|");
+
+        $(parts[0]).each(function () {
+            callback(execute_function_by_name(parts[1], $(this), "instance"));
+        });
+    },
+
+    procInstances: {},
+
     proc: function (xpid) {
-        return {
-            xpid: xpid,
+        if (this.procInstances[xpid] == undefined) {
+            this.procInstances[xpid] = {
+                xpid: xpid,
 
-            loopInterval: 0,
+                loopInterval: 0,
 
-            loop: function (handler, interval) {
-                interval = interval || 1000;
+                loop: function (handler, interval) {
+                    interval = interval || 1000;
 
-                var proc = this;
+                    var proc = this;
 
-                clearInterval(proc.loopInterval);
-                proc.loopInterval = setInterval(function () {
-                    $.getJSON('/proc/' + proc.xpid + '.json', {}, function (data) {
-                        if (data.terminated) {
-                            proc.terminateHandler(data.output, data.errors);
+                    clearInterval(proc.loopInterval);
+                    proc.loopInterval = setInterval(function () {
+                        $.getJSON('/proc/' + proc.xpid + '.json', {}, function (data) {
+                            if (data.terminated) {
+                                proc.terminateHandler(data.output, data.errors);
 
-                            clearInterval(proc.loopInterval);
-                        }
+                                clearInterval(proc.loopInterval);
+                            }
 
-                        if (data.progress || data.output || data.errors) {
-                            handler(data.progress, data.output, data.errors);
-                        }
-                    });
-                }, interval);
-            },
+                            if (data.progress || data.output || data.errors) {
+                                handler(data.progress, data.output, data.errors);
+                            }
+                        });
+                    }, interval);
+                },
 
-            terminateHandler: function () {
+                terminateHandler: function () {
 
-            },
+                },
 
-            terminate: function (handler) {
-                this.terminateHandler = handler;
-            },
+                terminate: function (handler) {
+                    this.terminateHandler = handler;
+                },
 
-            pause: function () {
-                ewma.request('\ewma~process/xhr:pause:' + this.xpid);
-            },
+                pause: function () {
+                    ewma.request('\ewma~process/xhr:pause:' + this.xpid);
+                },
 
-            resume: function () {
-                ewma.request('\ewma~process/xhr:resume:' + this.xpid);
-            },
+                resume: function () {
+                    ewma.request('\ewma~process/xhr:resume:' + this.xpid);
+                },
 
-            break: function () {
-                ewma.request('\ewma~process/xhr:break:' + this.xpid);
-            }
-        };
+                break: function () {
+                    ewma.request('\ewma~process/xhr:break:' + this.xpid);
+                }
+            };
+        }
+
+        return this.procInstances[xpid];
     },
 
     history: {
@@ -359,13 +453,93 @@ var ewma = {
                 this.states = 0;
             }
 
-            p(this.states);
+            p('states: ' + this.states);
 
             return this.states;
         },
 
         popstateAllowed: function () {
             return this.states <= 0;
+        }
+    },
+
+    popstate: {
+
+        stack: [],
+
+        push: function (name, handler, route) {
+            var popstate = this;
+
+            this.stack.push({
+                name:    name,
+                href:    window.location.href,
+                handler: handler
+            });
+
+            p('push ' + name);
+
+            $(window).rebind("popstate.ewma", function () {
+                popstate.pop();
+            });
+        },
+
+        get: function () {
+            return this.stack[this.stack.length - 1];
+        },
+
+        is: function (name) {
+            var state = this.get();
+
+            if (state) {
+                return state.name === name;
+            }
+        },
+
+        has: function () {
+            return this.stack.length > 0;
+        },
+
+        pop: function (name) {
+            var pop = false;
+
+            if (name) {
+                if (this.is(name)) {
+                    pop = true;
+                } else {
+                    p(name + ' not is current');
+                }
+            } else {
+                pop = true;
+            }
+
+            if (pop) {
+                p(this.stack);
+
+                var state = this.stack.pop();
+
+                if (state) {
+                    window.history.pushState(null, null, state.href);
+
+                    if (state.handler) {
+                        state.handler();
+                    }
+
+                    p('pop ' + state.name);
+
+                    if (!this.has()) {
+                        $(window).unbind("popstate.ewma");
+
+                        p('unbind popstate');
+                    }
+
+                    return true;
+                } else {
+                    $(window).unbind("popstate.ewma");
+
+                    p('not pop ' + state.name);
+                    p('unbind popstate');
+                }
+            }
         }
     },
 
@@ -449,8 +623,6 @@ var ewma = {
 
                     $("#ewma__ui_waiting__indicator_bar").width(v2 + "%");
 
-                    // p(tick + ' ' + v2);
-
                 }, 10);
             },
 
@@ -467,7 +639,13 @@ var ewma = {
         XHRError: {
 
             show: function (error) {
-                var ideUrl = "phpstorm://open/?file=" + error.file + "&line=" + error.line;
+                var filePath = error.file;
+
+                if (filePath.startsWith(ewma.appData.dev.root)) {
+                    filePath = filePath.replace(ewma.appData.dev.root, '');
+                }
+
+                var ideUrl = "phpstorm://open/?app=" + ewma.appData.name + "&file=" + filePath + "&line=" + error.line;
 
                 $("body").prepend($("<div/>")
                     .attr("id", "ewma__ui_xhr_error")
@@ -499,6 +677,16 @@ var ewma = {
                 }
             }
         },
+    },
+
+    keyboardFocusId: false,
+
+    keyboardFocus: function (id) {
+        ewma.keyboardFocusId = id;
+    },
+
+    isKeyboardFocus: function (id) {
+        return ewma.keyboardFocusId === id;
     }
 };
 
@@ -559,6 +747,10 @@ $.widget("ewma.node", {
         return ewma.w(this.options['.w'][widgetName]);
     },
 
+    wAll: function (widgetName, callback) {
+        return ewma.wAll(this.options['.w'][widgetName], callback);
+    },
+
     e: function (event, handler) {
         if (event.substr(0, 1) === '+') {
             ewma.bind(event.substr(1) + '.' + this.widgetName, handler);
@@ -567,6 +759,10 @@ $.widget("ewma.node", {
             ewma.rebind(event + '.' + this.widgetName, handler);
             // ewma.rebind(event + '.' + this.widgetName + '.' + this.uuid, handler);
         }
+    },
+
+    ue: function (event) {
+        ewma.unbind(event + '.' + this.widgetName);
     },
 
     r: function (requestName, data, multi, handler, quiet) {
@@ -610,7 +806,7 @@ $.widget("ewma.node", {
 
     mr: function (requestName, data, handler) {
         this.r(requestName, data, true, handler);
-    }
+    },
 });
 
 $(document).ready(function () {
@@ -618,10 +814,13 @@ $(document).ready(function () {
         cache: true
     });
 
+    ewma.appData.name = ewmaAppData.name;
+    ewma.appData.dev = ewmaAppData.dev || {};
     ewma.appData.url = ewmaAppData.url;
-    // ewma.appData.css.version = ewmaAppData.css.version;
+    ewma.appData.tab = ewmaAppData.tab;
+    ewma.appData.roundelay = $.isEmptyObject(ewmaAppData.roundelay) ? {} : ewmaAppData.roundelay;
+
     ewma.appData.css.loaded = ewmaAppData.css.hrefs;
-    // ewma.appData.js.version = ewmaAppData.js.version;
     ewma.appData.js.loaded = ewmaAppData.js.hrefs;
 
     ewma.processInstructions(ewmaAppData.instructions);
@@ -641,6 +840,10 @@ $(document).ready(function () {
             }
         });
     });*/
+});
+
+$(window).rebind("mousedown.ewma.keyboardFocus", function () {
+    ewma.keyboardFocusId = false;
 });
 
 $.fn.getWidget = function (widgetName) {

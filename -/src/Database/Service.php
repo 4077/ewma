@@ -22,11 +22,13 @@ class Service extends \ewma\Service\Service
     {
         $this->manager = new Database;
 
-        foreach ($this->app->getConfig('databases') as $name => $config) {
+        foreach ($this->app->getConfig('mysql/connections') as $name => $config) {
             $this->addConnection($name, $config);
         }
 
-        $this->manager->getDatabaseManager()->setDefaultConnection($this->app->getConfig('default_db'));
+        $defaultConnection = $this->app->getConfig('mysql/default_connection');
+
+        $this->manager->getDatabaseManager()->setDefaultConnection($defaultConnection);
         $this->manager->setEventDispatcher(new Dispatcher(new Container));
         $this->manager->setAsGlobal();
         $this->manager->bootEloquent();
@@ -43,7 +45,8 @@ class Service extends \ewma\Service\Service
                                           'charset'   => $config['charset'] ?? 'utf8',
                                           'collation' => $config['collation'] ?? 'utf8_unicode_ci',
                                           'prefix'    => '',
-                                      ], $name);
+                                      ],
+                                      $name);
     }
 
     private $queryLogSettings;
@@ -61,9 +64,9 @@ class Service extends \ewma\Service\Service
                     'max_requests' => 10000,
                     'slow_log'     => [
                         'enabled'      => false,
-                        'threshold_ms' => 100
-                    ]
-                ]
+                        'threshold_ms' => 100,
+                    ],
+                ],
             ]);
         }
 
@@ -87,27 +90,37 @@ class Service extends \ewma\Service\Service
 
         $rows = [];
         $slowRows = [];
+        $queriesDataRows = [];
 
         $totalSqlDuration = 0;
 
         foreach ($queryLog as $n => $queryLogItem) {
             $query = vsprintf(str_replace(['%', '?'], ['%%', '\'%s\''], $queryLogItem['query']), $queryLogItem['bindings']);
 
-            $queryData = [
-                'statement' => $queryLogItem['query'],
-                'query'     => $query,
-                'duration'  => $queryLogItem['time']
-            ];
-
             $queryDuration = $queryLogItem['time'];
 
             $totalSqlDuration += $queryDuration;
 
-            $rows[] = j_($queryData) . PHP_EOL;
+            //
+
+            $row = \Carbon\Carbon::now()->toDateTimeString() . ' ' . $this->app->instanceRandomCode . ' [' . str_pad(\ewma\Data\Formats\Numeric::parseDecimal($queryDuration, 2), 8, ' ', STR_PAD_LEFT) . ' ms] ' . $query . PHP_EOL;
+
+            $rows[] = $row;
+
+            //
 
             if ($slowLogEnabled && $queryDuration > $slowLogThreshold) {
-                $slowRows[] = '['.str_pad(\ewma\Data\Formats\Numeric::parseDecimal($queryDuration, 2), 8, ' ', STR_PAD_LEFT) . ' ms] ' . $query . PHP_EOL;
+                $slowRows[] = $row;
             }
+
+            //
+
+            $queriesDataRows[] = j_([
+                                        'app_irc'   => $this->app->instanceRandomCode,
+                                        'duration'  => $queryLogItem['time'],
+                                        'statement' => $queryLogItem['query'],
+                                        'query'     => $query,
+                                    ]) . PHP_EOL;
         }
 
         $sqlDurationRate = $totalSqlDuration / (float)$requestDuration * 100;
@@ -122,36 +135,32 @@ class Service extends \ewma\Service\Service
             PHP_EOL
         );
 
-        //
+        // ruquests
 
-        $rows[] = PHP_EOL;
+        $requestFilePath = 'logs/mysql/requests/' . $this->app->instanceRandomCode . '.log';
 
-        $lastRequestFilePath = abs_path('logs/mysql/last_request.sql');
-        $filePath = abs_path('logs/mysql/requests', round(microtime(true) * 1000) . '_' . $this->app->session->getPublicKey() . '_' . count($queryLog) . '.sql');
+        write($requestFilePath, $rows);
 
-        write($lastRequestFilePath, $rows);
-        write($filePath, $rows);
+        // queries data
 
-        $filesPaths = glob(abs_path('logs/mysql/requests/*.sql'));
+        $queriesDataLogFilePath = 'logs/mysql/queries_data.log';
 
-        sort($filesPaths);
-
-        $filesCount = count($filesPaths);
-
-        $maxRequests = ap($this->queryLogSettings, 'settings/max_requests');
-
-        if ($filesCount > $maxRequests) {
-            $rmFilesPaths = array_slice($filesPaths, 0, $filesCount - $maxRequests);
-
-            foreach ($rmFilesPaths as $rmFilePath) {
-                unlink($rmFilePath);
-            }
+        if (!file_exists($queriesDataLogFilePath)) {
+            write($queriesDataLogFilePath);
         }
+
+        $queriesDataLogFile = fopen($queriesDataLogFilePath, 'a');
+
+        foreach ($queriesDataRows as $row) {
+            fwrite($queriesDataLogFile, $row);
+        }
+
+        fclose($queriesDataLogFile);
 
         // slow
 
         if ($slowLogEnabled) {
-            $slowLogFilePath = abs_path('logs/mysql/slow.sql');
+            $slowLogFilePath = abs_path('logs/mysql/slow.log');
 
             if (!file_exists($slowLogFilePath)) {
                 write($slowLogFilePath);
@@ -159,8 +168,8 @@ class Service extends \ewma\Service\Service
 
             $slowLogFile = fopen($slowLogFilePath, 'a');
 
-            foreach ($slowRows as $slowRow) {
-                fwrite($slowLogFile, $slowRow);
+            foreach ($slowRows as $row) {
+                fwrite($slowLogFile, $row);
             }
 
             fclose($slowLogFile);

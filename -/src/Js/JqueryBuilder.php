@@ -36,7 +36,7 @@ class JqueryBuilder
         ob_start();
         ?>.<?= $method ?>(<?php
 
-        $callArgs = [];
+/*        $callArgs = [];
         foreach ($args as $arg) {
             if ($arg instanceof self) {
                 $callArgs[] = $arg->code;
@@ -49,6 +49,20 @@ class JqueryBuilder
                 $callArgs[] = json_encode($arg);
             } elseif (is_string($arg)) {
                 $callArgs[] = json_encode($arg); // todo почему в джсон а не просто?
+            }
+        }*/
+
+        // проверить не вылезет ли где чего
+
+        $callArgs = [];
+        foreach ($args as $arg) {
+            if ($arg instanceof self) {
+                $callArgs[] = $arg->code;
+                $arg->callable = false;
+            } elseif ($arg instanceof View) {
+                $callArgs[] = json_encode($arg->render());
+            } else {
+                $callArgs[] = json_encode($arg);
             }
         }
 
@@ -105,6 +119,11 @@ class JqueryBuilder
     }
 
     public function after()
+    {
+        return $this->addMethodCall(__FUNCTION__, func_get_args());
+    }
+
+    public function remove()
     {
         return $this->addMethodCall(__FUNCTION__, func_get_args());
     }

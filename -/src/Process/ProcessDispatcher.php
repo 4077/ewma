@@ -42,10 +42,12 @@ class ProcessDispatcher extends Service
         return $process;
     }
 
-    public function open($pid)
+    public function open($pid = false)
     {
-        if (file_exists($this->getPidDir($pid))) {
-            return Process::open($pid, $this);
+        if (is_int($pid)) {
+            if (file_exists($this->getPidDir($pid))) {
+                return Process::open($pid, $this);
+            }
         }
     }
 

@@ -1,13 +1,15 @@
 <?php namespace ewma\Paths;
 
-class PathsTest extends \PHPUnit_Framework_TestCase
+use PHPUnit\Framework\Attributes\DataProvider;
+
+class PathsTest extends \PHPUnit\Framework\TestCase
 {
     /**
      * @var Paths
      */
     private $paths;
 
-    public function setUp()
+    protected function setUp(): void
     {
         $this->paths = new Paths;
     }
@@ -15,12 +17,13 @@ class PathsTest extends \PHPUnit_Framework_TestCase
     /**
      * @dataProvider provideGetRelativePath
      */
+    #[DataProvider('provideGetRelativePath')]
     public function testGetRelativePath($basePath, $targetPath, $relativePath)
     {
         $this->assertEquals($relativePath, $this->paths->getRelativePath($targetPath, $basePath));
     }
 
-    public function provideGetRelativePath()
+    public static function provideGetRelativePath()
     {
         return [
             ['abc/def/ghi', 'abc/def/klmn', 'klmn'],

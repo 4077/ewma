@@ -54,7 +54,7 @@ class Css extends \Controller
 
     public function reload()
     {
-        $path = $this->data('path');
+        $path = (string)$this->data('path');
 
         $path = 'css/dev/' . str_replace(['.less', '/less'], '', $path) . '.';
 

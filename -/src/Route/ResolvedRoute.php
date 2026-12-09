@@ -33,7 +33,7 @@ class ResolvedRoute
 
     public function to($callPath, $data = [], $responseCallback = null)
     {
-        list($path, $method, $args) = array_pad(explode(':', $callPath), 3, null);
+        [$path, $method, $args] = array_pad(explode(':', $callPath), 3, null);
 
         $callData = $this->data;
 

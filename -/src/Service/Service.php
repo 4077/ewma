@@ -1,5 +1,6 @@
 <?php namespace ewma\Service;
 
+#[\AllowDynamicProperties]
 class Service
 {
     protected $proxy;
@@ -49,7 +50,7 @@ class Service
         }
 
         if (method_exists($this, $method)) {
-            call_user_func_array([$this, $method], $parameters);
+            return call_user_func_array([$this, $method], $parameters);
         } else {
             throw new \Exception('Service ' . get_class() . ' does not have method ' . $method);
         }

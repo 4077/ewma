@@ -122,7 +122,7 @@ class Response extends Service
                 'name'    => $name,
                 'value'   => $value,
                 'expires' => $timeout ? $timeout + time() : time(),
-                'path'    => $path ? $path : '/'
+                'path'    => $path ? $path : '/',
             ];
         }
 
@@ -139,7 +139,7 @@ class Response extends Service
 
     public function console($input)
     {
-        $this->console[] = $input;
+        $this->console[] = is_array($input) ? j_($input) : $input;
     }
 
     //
@@ -161,6 +161,25 @@ class Response extends Service
     //
     //
 
+    public function makeQueryString($data)
+    {
+        $flatData = a2f($data);
+
+        $queryParts = [];
+
+        foreach ($flatData as $path => $value) {
+            $queryParts[] = $path . '=' . $value;
+        }
+
+        $query = implode('&', $queryParts);
+
+        return $query;
+    }
+
+    //
+    //
+    //
+
     public $redirect;
 
     public $redirectCode = 301;
@@ -176,6 +195,11 @@ class Response extends Service
     public function href($url = null) // xhr only
     {
         $this->href = null === $url ? '/' : $url;
+    }
+
+    public function openWindow($url = null, $name = null)
+    {
+        $this->app->ewmaController->jsRaw('window.open("' . (null === $url ? '/' : $url) . '"' . (null !== $name ? ', "' . $name . '"' : '') . ')');
     }
 
     public $reload;
@@ -210,11 +234,14 @@ class Response extends Service
         }
 
         $appData = [
+            'name'         => $this->app->getAppName(),
             'url'          => $this->app->url,
+            'tab'          => $this->app->tab,
+            'roundelay'    => $this->app->roundelay->data(),
             'js'           => [
                 'version' => $this->app->js->settings['version'],
                 'urls'    => $this->app->js->getUrls(),
-                'hrefs'   => $this->app->js->getHrefs()
+                'hrefs'   => $this->app->js->getHrefs(),
             ],
             'css'          => [
                 'version' => $this->app->css->settings['version'],
@@ -224,9 +251,23 @@ class Response extends Service
             'instructions' => [
                 'js'      => $this->app->js->getInstructions(),
                 'cookies' => $this->cookies,
-                'console' => $this->console
-            ]
+                'console' => $this->console,
+            ],
         ];
+
+        if (appc()->isSuperuser()) {
+            $appConfig = $this->app->getConfig();
+
+            if (ap($appConfig, 'docker/use')) {
+                $appRoot = ap($appConfig, 'docker/services/php/root');
+            } else {
+                $appRoot = ap($appConfig, 'app/root');
+            }
+
+            $appData['dev'] = [
+                'root' => $appRoot,
+            ];
+        }
 
         $this->app->events->trigger('afterRenderAppData');
 
@@ -285,19 +326,19 @@ class Response extends Service
 
                 if (null !== $this->redirect) {
                     ra($appData, [
-                        'redirect' => $this->redirect
+                        'redirect' => $this->redirect,
                     ]);
                 }
 
                 if (null !== $this->href) { // xhr only
                     ra($appData, [
-                        'href' => $this->href
+                        'href' => $this->href,
                     ]);
                 }
 
                 if (null !== $this->reload) { // xhr only
                     ra($appData, [
-                        'reload' => $this->reload
+                        'reload' => $this->reload,
                     ]);
                 }
 

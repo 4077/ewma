@@ -1,13 +1,15 @@
 <?php namespace ewma\Paths;
 
-class PathResolverTest extends \PHPUnit_Framework_TestCase
+use PHPUnit\Framework\Attributes\DataProvider;
+
+class PathResolverTest extends \PHPUnit\Framework\TestCase
 {
     /**
      * @var Resolver
      */
     private $resolver;
 
-    public function setUp()
+    protected function setUp(): void
     {
         $this->resolver = new Resolver;
     }
@@ -18,12 +20,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchAbsByModuleNamespace')]
     public function testMatchAbsByModuleNamespace($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchAbsByModuleNamespace($path), $pathInfo);
     }
 
-    public function provideMatchAbsByModuleNamespace()
+    public static function provideMatchAbsByModuleNamespace()
     {
         return [
             ['\ main', ['\\', 'main']],
@@ -39,12 +42,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchAbsByModulePath')]
     public function testMatchAbsByModulePath($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchAbsByModulePath($path), $pathInfo);
     }
 
-    public function provideMatchAbsByModulePath()
+    public static function provideMatchAbsByModulePath()
     {
         return [
             ['/ main', ['/', 'main']],
@@ -60,12 +64,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchAbsByModuleNamespaceAndPath')]
     public function testMatchAbsByModuleNamespaceAndPath($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchAbsByModuleNamespaceAndPath($path), $pathInfo);
     }
 
-    public function provideMatchAbsByModuleNamespaceAndPath()
+    public static function provideMatchAbsByModuleNamespaceAndPath()
     {
         return [
             ['\/abc main', ['\\', '/abc', 'main']],
@@ -81,12 +86,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchFullPathRelativeToMasterModule')]
     public function testMatchFullPathRelativeToMasterModule($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchFullPathRelativeToMasterModule($path), $pathInfo);
     }
 
-    public function provideMatchFullPathRelativeToMasterModule()
+    public static function provideMatchFullPathRelativeToMasterModule()
     {
         return [
             ['^abc main', ['abc', 'main']],
@@ -101,12 +107,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchNodePathRelativeToMasterModule')]
     public function testMatchNodePathRelativeToMasterModule($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchNodePathRelativeToMasterModule($path), $pathInfo);
     }
 
-    public function provideMatchNodePathRelativeToMasterModule()
+    public static function provideMatchNodePathRelativeToMasterModule()
     {
         return [
             ['^main', ['main']],
@@ -120,12 +127,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchFullPathRelativeToModule')]
     public function testMatchFullPathRelativeToModule($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchFullPathRelativeToModule($path), $pathInfo);
     }
 
-    public function provideMatchFullPathRelativeToModule()
+    public static function provideMatchFullPathRelativeToModule()
     {
         return [
             ['abc main', ['abc', 'main']],
@@ -141,12 +149,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchNodePathRelativeToModule')]
     public function testMatchNodePathRelativeToModule($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchNodePathRelativeToModule($path), $pathInfo);
     }
 
-    public function provideMatchNodePathRelativeToModule()
+    public static function provideMatchNodePathRelativeToModule()
     {
         return [
             ['main', ['main']],
@@ -160,12 +169,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchFullPathRelativeToParentModule')]
     public function testMatchFullPathRelativeToParentModule($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchFullPathRelativeToParentModule($path), $pathInfo);
     }
 
-    public function provideMatchFullPathRelativeToParentModule()
+    public static function provideMatchFullPathRelativeToParentModule()
     {
         return [
             ['@abc main', ['abc', 'main']],
@@ -180,12 +190,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchPathRelativeToParentNode')]
     public function testMatchPathRelativeToParentNode($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchNodePathRelativeToParentNode($path), $pathInfo);
     }
 
-    public function provideMatchPathRelativeToParentNode()
+    public static function provideMatchPathRelativeToParentNode()
     {
         return [
             ['@abc', ['abc']],
@@ -199,12 +210,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchFullPathRelativeToSomeParentModule')]
     public function testMatchFullPathRelativeToSomeParentModule($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchFullPathRelativeToSomeParentModule($path), $pathInfo);
     }
 
-    public function provideMatchFullPathRelativeToSomeParentModule()
+    public static function provideMatchFullPathRelativeToSomeParentModule()
     {
         return [
             ['< main', ['<', '', 'main']],
@@ -221,12 +233,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchNodePathRelativeToSomeParentNode')]
     public function testMatchNodePathRelativeToSomeParentNode($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchNodePathRelativeToSomeParentNode($path), $pathInfo);
     }
 
-    public function provideMatchNodePathRelativeToSomeParentNode()
+    public static function provideMatchNodePathRelativeToSomeParentNode()
     {
         return [
             ['<', ['<', '']],
@@ -241,12 +254,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      * @param $path
      * @param $pathInfo
      */
+    #[DataProvider('provideMatchNestedNode')]
     public function testMatchNestedNode($path, $pathInfo)
     {
         $this->assertEquals($this->resolver->matchNestedNodePath($path), $pathInfo);
     }
 
-    public function provideMatchNestedNode()
+    public static function provideMatchNestedNode()
     {
         return [
             ['>abc', ['abc']],
@@ -270,12 +284,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      *
      * @throws \Exception
      */
+    #[DataProvider('provideResolve')]
     public function testResolve($basePath, $path, $expected)
     {
         $this->assertEquals($expected, $this->resolver->resolve($path, $basePath));
     }
 
-    public function provideResolve()
+    public static function provideResolve()
     {
         return [
             //
@@ -345,12 +360,13 @@ class PathResolverTest extends \PHPUnit_Framework_TestCase
      *
      * @throws \Exception
      */
+    #[DataProvider('provideReplaceTildas')]
     public function _testReplaceTildas($path, $expected)
     {
         $this->assertEquals($expected, $this->resolver->replaceTildes($path));
     }
 
-    public function provideReplaceTildas()
+    public static function provideReplaceTildas()
     {
         return [
             ['/~', '/main'],

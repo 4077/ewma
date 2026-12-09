@@ -42,6 +42,7 @@ class App extends Service
         'cache',
         'request',
         'response',
+        'roundelay',
         'html',
         'css',
         'js',
@@ -54,7 +55,6 @@ class App extends Service
         'storage',
         'paths',
         'modules',
-        'configs',
         'controllers',
         'views',
         'process',
@@ -76,6 +76,11 @@ class App extends Service
      * @var \ewma\Response\Response
      */
     public $response = \ewma\Response\Response::class;
+
+    /**
+     * @var \ewma\App\Roundelay
+     */
+    public $roundelay = \ewma\App\Roundelay::class;
 
     /**
      * @var \ewma\Html\Html
@@ -138,11 +143,6 @@ class App extends Service
     public $modules = \ewma\Modules\Modules::class;
 
     /**
-     * @var \ewma\Configs\Configs
-     */
-    public $configs = \ewma\Configs\Configs::class;
-
-    /**
      * @var \ewma\Controllers\Controllers
      */
     public $controllers = \ewma\Controllers\Controllers::class;
@@ -173,6 +173,8 @@ class App extends Service
 
     private $config = [];
 
+    private $envsConfig = [];
+
     protected function boot()
     {
         $this->instanceRandomCode = k(4);
@@ -188,7 +190,12 @@ class App extends Service
         $rootModule = $this->modules->getRootModule();
 
         #2 загрузка конфига приложения (обязательно перед #3)
-        $this->config = $rootModule->config;
+        $this->config = \ewma\App\Config::get();
+        $this->envsConfig = \ewma\App\Config::getEnvsConfig();
+
+        $this->name = \ewma\App\Config::getAppName();
+
+        $this->setEnvName(\ewma\App\Config::getEnvName());
 
         #3 загрузка бд (обязательно перед #6)
         $this->database->up();
@@ -205,7 +212,7 @@ class App extends Service
 
         #6 авторизация
         if ($this->mode != self::REQUEST_MODE_CLI) {
-            $this->access->auth->process();
+            $this->access->auth->perform();
         }
 
         #7
@@ -215,9 +222,12 @@ class App extends Service
         #8 остальное
         $this->openssl->up();
 
-        $this->setEnv();
+        if ($this->mode == self::REQUEST_MODE_CLI) {
+            $this->host = $this->getConfig('cli/host');
+        } else {
+            $this->host = $this->request->getHost();
+        }
 
-        $this->host = $this->request->getHost();
         $this->scheme = $this->request->getScheme();
 
         $sslHosts = l2a($this->getConfig('ssl_hosts'));
@@ -256,6 +266,10 @@ class App extends Service
 
     public $instanceRandomCode;
 
+    private $name;
+    private $envName;
+    private $envFullName;
+
     public $mode;
     public $route;
 
@@ -271,37 +285,56 @@ class App extends Service
         return ap($this->config, $path);
     }
 
+    public function getEnvConfig($envName, $path = '')
+    {
+        $envFullName = $this->getEnvFullName($envName);
+
+        if ($envConfig = $this->envsConfig[$envFullName] ?? false) {
+            return ap($envConfig, $path);
+        }
+    }
+
+    // app
+
+    public function getAppName()
+    {
+        return $this->name;
+    }
+
+    private function setAppName($name)
+    {
+        $this->name = $name;
+    }
+
     // env
 
-    private $env;
-
-    public function setEnv($forceEnv = null)
+    public function setEnvName($envName)
     {
-        if (null !== $forceEnv) {
-            $this->env = $forceEnv;
+        $this->envFullName = $this->getEnvFullName($envName);
+
+        [$this->name, $this->envName] = explode(':', $this->envFullName);
+    }
+
+    public function getEnvName()
+    {
+        return $this->envName;
+    }
+
+    public function getEnvFullName($envName = null)
+    {
+        if (null === $envName) {
+            return $this->envFullName;
         } else {
-            if (null === $this->env) {
-                $this->env = $this->getConfig('env');
+            $parts = explode(':', $envName);
+
+            if (count($parts) == 2) {
+                return $envName;
+            } elseif (count($parts) == 1) {
+                return $this->name . ':' . $parts[0];
+            } else {
+                throw new \Exception('wrong env');
             }
         }
-
-        return $this->env;
-    }
-
-    public function getEnv()
-    {
-        return $this->env;
-    }
-
-    private $envModel;
-
-    public function getEnvModel()
-    {
-        if (null === $this->envModel) {
-            $this->envModel = \ewma\apps\models\Env::where('app_id', 0)->where('name', $this->getEnv())->first();
-        }
-
-        return $this->envModel;
     }
 
     // pid

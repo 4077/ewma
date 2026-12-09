@@ -30,9 +30,9 @@ class Autoload
 
         // временный хардкод. если есть локальный модуль? то используется он, невзирая на location
         if (file_exists($appRoot . '/modules/ewma/settings.php')) {
-            static::registerModule('ewma', 'ewma', $appRoot . '/modules/ewma');
+            static::registerModule('ewma', 'ewma', 'modules/ewma');
         } else {
-            static::registerModule('ewma', 'ewma', $appRoot . '/modules-vendor/fed/ewma');
+            static::registerModule('ewma', 'ewma', 'modules-vendor/fed/ewma');
         }
     }
 
@@ -87,7 +87,7 @@ class Autoload
             if (static::$cache[$class] == false) {
                 return null;
             } else {
-                include static::$cache[$class];
+                include static::$appRoot . '/' . static::$cache[$class];
 
                 return true;
             }
@@ -105,8 +105,9 @@ class Autoload
                 $moduleDirPath = static::getModuleDirPath($moduleNamespace);
 
                 $filePath = $moduleDirPath . '/-/models/' . implode('/', array_slice($classPathArray, $pos + 1)) . '.php';
+                $absFilePath = static::$appRoot . '/' . $filePath;
 
-                if (file_exists($filePath)) {
+                if (file_exists($absFilePath)) {
                     $found = true;
                 }
             }
@@ -122,8 +123,9 @@ class Autoload
                 $classPathArray[count($classPathArray) - 1] = lcfirst(end($classPathArray));
 
                 $filePath = $moduleDirPath . '/-/controllers/' . implode('/', array_slice($classPathArray, $pos + 1)) . '.php';
+                $absFilePath = static::$appRoot . '/' . $filePath;
 
-                if (file_exists($filePath)) {
+                if (file_exists($absFilePath)) {
                     $found = true;
                 }
             }
@@ -149,10 +151,11 @@ class Autoload
                 $moduleDirPath = static::getModuleDirPath($lastFoundModuleNamespace);
 
                 $filePath = $moduleDirPath . '/-/src/' . implode('/', $classPathTailArray) . '.php';
+                $absFilePath = static::$appRoot . '/' . $filePath;
 
                 // todo сделать виртуальные модули для модулей, у которых должны быть, но физически отсутствуют родительские
 
-                if (file_exists($filePath)) {
+                if (file_exists($absFilePath)) {
                     $found = true;
                 }
             }
@@ -160,7 +163,7 @@ class Autoload
             if (!empty($found)) {
                 static::$cache[$class] = $filePath;
 
-                include $filePath;
+                include $absFilePath;
             } else {
                 static::$cache[$class] = false;
             }

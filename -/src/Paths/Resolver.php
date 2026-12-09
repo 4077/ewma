@@ -41,35 +41,52 @@ class Resolver extends Service
 
     private function loadCache()
     {
-        $this->cache = $this->app->cache->read('pathResolver');
+        $attempt = 0;
 
-        if (is_scalar($this->cache)) {
-            $report = [
-                'test'        => 'read',
-                'server'      => $_SERVER,
-                'request'     => $_REQUEST,
-                'session_key' => $this->app->session->getKey(),
-                'value'       => $this->cache
-            ];
+        do {
+            try {
+                $cache = $this->app->cache->read('pathResolver') ?: [];
 
-            mdir('../tmp/pathResolverScalarBug');
-            $f = fopen('../tmp/pathResolverScalarBug/' . date('Ymd-His') . '-read', 'a+');
+                if (is_scalar($cache)) {
+                    $cache = [];
+                }
+
+                $this->cache = $cache;
+
+                break;
+            } catch (\Throwable $exception) {
+                $this->cache = [];
+
+                $attempt++;
+
+                $report = [
+                    'attempt'     => $attempt,
+                    'request'     => $_REQUEST,
+                    'server'      => $_SERVER,
+                    'session_key' => $this->app->session->getKey(),
+                    'value'       => $this->cache
+                ];
+
+                usleep(100000);
+            }
+        } while (true);
+
+        if ($attempt > 0) {
+            mdir(abs_path('tmp/ewma/pathResolverScalarBug'));
+            $f = fopen('tmp/ewma/pathResolverScalarBug/' . date('Ymd-His') . '-attempts-' . $attempt, 'a+');
             fwrite($f, print_r($report, true));
             fclose($f);
 
-//            $this->sendSms('on read');
-
-            $this->cache = [];
+            \std\log('warnings')->row('\white,red;pathResolverScalarBug'); // tmp
         }
     }
 
     private function saveCache()
     {
-        $export = var_export(_j(j_($this->cache)), true);
+        /*$export = var_export(_j(j_($this->cache)), true);
 
         if (is_scalar($this->cache) || is_bool($export)) {
             $report = [
-                'test'        => 'write',
                 'server'      => $_SERVER,
                 'request'     => $_REQUEST,
                 'session_key' => $this->app->session->getKey(),
@@ -77,11 +94,11 @@ class Resolver extends Service
                 'export'      => $export
             ];
 
-            mdir('../tmp/pathResolverScalarBug');
-            $f = fopen('../tmp/pathResolverScalarBug/' . date('Ymd-His') . '-write', 'a+');
+            mdir(abs_path('tmp/ewma/pathResolverScalarBug'));
+            $f = fopen('tmp/ewma/pathResolverScalarBug/' . date('Ymd-His') . '-write', 'a+');
             fwrite($f, print_r($report, true));
             fclose($f);
-        }
+        }*/
 
         $this->app->cache->write('pathResolver', $this->cache);
     }
@@ -97,16 +114,16 @@ class Resolver extends Service
      */
     public function resolve($path, $basePath)
     {
-        if (!isset($this->cache[(string)$basePath][(string)$path])) {
-            if (substr($path, 0, 1) == '#') {
-                $resolved = $path;
-            } else {
-                $pathOriginal = $path;
+        if (substr($path, 0, 1) == '#') {
+            return $path;
+        } else {
+            $pathOriginal = $path;
+
+            if (!isset($this->cache[(string)$basePath][(string)$pathOriginal])) {
+                $firstSymbol = substr($path, 0, 1);
 
                 $path = $this->replaceShorts($path);
                 $path = $this->replaceTildes($path);
-
-                $firstSymbol = substr($path, 0, 1);
 
                 if ($path) {
                     if ('\\' == $firstSymbol || '/' == $firstSymbol) {
@@ -127,13 +144,13 @@ class Resolver extends Service
                 }
 
                 $resolved = force_l_slash($resolved);
+
+                $this->cache[(string)$basePath][(string)$pathOriginal] = $resolved;
+                $this->cacheUpdated = true;
             }
 
-            $this->cache[(string)$basePath][(string)$path] = $resolved;
-            $this->cacheUpdated = true;
+            return $this->cache[(string)$basePath][(string)$pathOriginal];
         }
-
-        return $this->cache[(string)$basePath][(string)$path];
     }
 
     /**
@@ -234,7 +251,7 @@ class Resolver extends Service
     {
         if ('\\' == $firstSymbol) {
             if ($pathInfo = $this->matchAbsByModuleNamespace($path)) {
-                list($moduleNamespace, $nodePath) = $pathInfo;
+                [$moduleNamespace, $nodePath] = $pathInfo;
 
                 if ($module = $this->app->modules->getByNamespace($moduleNamespace)) {
                     $modulePath = $module->path;
@@ -244,7 +261,7 @@ class Resolver extends Service
                     throw new \Exception('Not found module by path ' . $pathOriginal);
                 }
             } elseif ($pathInfo = $this->matchAbsByModuleNamespaceAndPath($path)) {
-                list($moduleNamespace, $modulePath, $nodePath) = $pathInfo;
+                [$moduleNamespace, $modulePath, $nodePath] = $pathInfo;
 
                 if ($module = $this->app->modules->getByNamespace($moduleNamespace)) {
                     $modulePathByNamespace = $module->path;
@@ -261,11 +278,11 @@ class Resolver extends Service
 
         if ('/' == $firstSymbol) {
             if ($pathInfo = $this->matchAbsByModulePath($path)) {
-                list($modulePath, $nodePath) = $pathInfo;
+                [$modulePath, $nodePath] = $pathInfo;
 
                 return $modulePath . ' ' . $nodePath;
             } elseif ($pathInfo = $this->matchAbsNodePath($path)) {
-                list($nodePath) = $pathInfo;
+                [$nodePath] = $pathInfo;
 
                 return ' ' . $nodePath;
             } else {
@@ -279,13 +296,13 @@ class Resolver extends Service
 //        list($baseModulePath,) = $this->app->paths->separateAbsPath($basePath);
 
         if ($pathInfo = $this->matchFullPathRelativeToMasterModule($path)) {
-            list($relativeModulePath, $nodePath) = $pathInfo;
+            [$relativeModulePath, $nodePath] = $pathInfo;
 
             $masterModulePath = $this->paths->getMasterModuleAbsPath($basePath);
 
             return path($masterModulePath, $relativeModulePath) . ' ' . $nodePath;
         } elseif ($pathInfo = $this->matchNodePathRelativeToMasterModule($path)) {
-            list($nodePath) = $pathInfo;
+            [$nodePath] = $pathInfo;
 
             $masterModulePath = $this->paths->getMasterModuleAbsPath($basePath);
 
@@ -297,14 +314,14 @@ class Resolver extends Service
 
     public function resolveRelativeToParent($path, $basePath, $pathOriginal)
     {
-        list($baseModulePath, $baseNodePath) = $this->app->paths->separateAbsPath($basePath);
+        [$baseModulePath, $baseNodePath] = $this->app->paths->separateAbsPath($basePath);
 
         if ($pathInfo = $this->matchFullPathRelativeToParentModule($path)) {
-            list($relativeModulePath, $nodePath) = $pathInfo;
+            [$relativeModulePath, $nodePath] = $pathInfo;
 
             return path(path_slice($baseModulePath, 0, -1), $relativeModulePath) . ' ' . $nodePath;
         } elseif ($pathInfo = $this->matchNodePathRelativeToParentNode($path)) {
-            list($nodePath) = $pathInfo;
+            [$nodePath] = $pathInfo;
 
             return $baseModulePath . ' ' . path(path_slice($baseNodePath, 0, -1), $nodePath);
         } else {
@@ -314,14 +331,14 @@ class Resolver extends Service
 
     public function resolveRelativeToModule($path, $basePath, $pathOriginal)
     {
-        list($baseModulePath,) = $this->app->paths->separateAbsPath($basePath);
+        [$baseModulePath,] = $this->app->paths->separateAbsPath($basePath);
 
         if ($pathInfo = $this->matchFullPathRelativeToModule($path)) {
-            list($relativeModulePath, $nodePath) = $pathInfo;
+            [$relativeModulePath, $nodePath] = $pathInfo;
 
             return path($baseModulePath, $relativeModulePath) . ' ' . $nodePath;
         } elseif ($pathInfo = $this->matchNodePathRelativeToModule($path)) {
-            list($nodePath) = $pathInfo;
+            [$nodePath] = $pathInfo;
 
             return $baseModulePath . ' ' . $nodePath;
         } else {
@@ -331,15 +348,15 @@ class Resolver extends Service
 
     public function resolveRelativeToSomeParent($path, $basePath, $pathOriginal)
     {
-        list($baseModulePath, $baseNodePath) = $this->app->paths->separateAbsPath($basePath);
+        [$baseModulePath, $baseNodePath] = $this->app->paths->separateAbsPath($basePath);
 
         if ($pathInfo = $this->matchFullPathRelativeToSomeParentModule($path)) {
-            list($parentOffset, $relativeModulePath, $nodePath) = $pathInfo;
+            [$parentOffset, $relativeModulePath, $nodePath] = $pathInfo;
             $parentOffsetLevel = strlen($parentOffset);
 
             return path(path_slice($baseModulePath, 0, -$parentOffsetLevel), $relativeModulePath) . ' ' . $nodePath;
         } elseif ($pathInfo = $this->matchNodePathRelativeToSomeParentNode($path)) {
-            list($parentOffset, $nodePath) = $pathInfo;
+            [$parentOffset, $nodePath] = $pathInfo;
             $parentOffsetLevel = strlen($parentOffset);
 
             return $baseModulePath . ' ' . path(path_slice($baseNodePath, 0, -$parentOffsetLevel), $nodePath);
@@ -350,10 +367,10 @@ class Resolver extends Service
 
     public function resolveNestedNode($path, $basePath, $pathOriginal)
     {
-        list($baseModulePath, $baseNodePath) = $this->app->paths->separateAbsPath($basePath);
+        [$baseModulePath, $baseNodePath] = $this->app->paths->separateAbsPath($basePath);
 
         if ($pathInfo = $this->matchNestedNodePath($path)) {
-            list($nodePath) = $pathInfo;
+            [$nodePath] = $pathInfo;
 
             return $baseModulePath . ' ' . path($baseNodePath, $nodePath);
         } else {

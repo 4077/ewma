@@ -8,6 +8,12 @@ class Cache extends \Controller
 
         $all = empty($this->data);
 
+        if ($all || $this->dataHas('config')) {
+            if ($this->resetConfig()) {
+                $report[] = 'config';
+            }
+        }
+
         if ($all || $this->dataHas('autoload')) {
             if ($this->resetAutoload()) {
                 $report[] = 'autoload';
@@ -48,7 +54,12 @@ class Cache extends \Controller
             $value = 'reset ' . $value . ' cache';
         });
 
-        return $report;//'reseted: ' . ($report ? implode(', ', $report) : 'none');
+        return $report; // 'reseted: ' . ($report ? implode(', ', $report) : 'none');
+    }
+
+    private function resetConfig()
+    {
+        return $this->app->cache->reset('config') && $this->app->cache->reset('envs');
     }
 
     private function resetAutoload()

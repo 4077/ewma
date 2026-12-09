@@ -8,6 +8,9 @@
     <!-- favicon -->
     <link rel="shortcut icon" href="{HREF}"/>
     <!-- / -->
+    <!-- canonical -->
+    <link rel="canonical" href="{HREF}"/>
+    <!-- / -->
     {HEAD_APPEND}
 </head>
 <body>
