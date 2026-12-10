@@ -96,8 +96,8 @@ class Autoload
         if (!isset(static::$cache[$class])) {
             $classPathArray = explode('\\', $class);
 
-            // поиск модели
-            if (in_array('models', $classPathArray)) {
+            // поиск модели (контроллер имеет приоритет: controller может называться models)
+            if (in_array('models', $classPathArray) && !in_array('controllers', $classPathArray)) {
                 $pos = array_search('models', $classPathArray);
 
                 $moduleNamespace = implode('\\', array_slice($classPathArray, 0, $pos));
