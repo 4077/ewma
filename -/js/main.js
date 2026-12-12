@@ -743,6 +743,14 @@ $.widget("ewma.node", {
 
     },
 
+    wow: function () {
+        return {
+            w:  this,
+            o:  this.options,
+            $w: this.element
+        };
+    },
+
     w: function (widgetName) {
         return ewma.w(this.options['.w'][widgetName]);
     },

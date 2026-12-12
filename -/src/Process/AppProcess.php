@@ -115,7 +115,7 @@ class AppProcess extends Service
             if ($this->configFileMTime != filemtime($this->configFilePath)) {
                 $this->config = jread($this->configFilePath);
 
-                $this->configFileMTime = filemtime($this->configFileMTime);
+                $this->configFileMTime = filemtime($this->configFilePath);
             }
         }
 
