@@ -271,6 +271,11 @@ class Resolver extends Service
                 } else {
                     throw new \Exception('Not found module by path ' . $pathOriginal);
                 }
+            } elseif ($pathInfo = $this->matchAbsByModulePath($path)) {
+                // Путь вида \module-path node (например, \std-ui-auth login/xhr)
+                [$modulePath, $nodePath] = $pathInfo;
+
+                return $modulePath . ' ' . $nodePath;
             } else {
                 throw new \Exception('Has no match path ' . $pathOriginal);
             }
@@ -407,7 +412,7 @@ class Resolver extends Service
      */
     public function matchAbsByModulePath($path)
     {
-        if (preg_match('/^\/(?<modulePath>[\w.\-\/]*)\s(?<nodePath>[\w.\-\/]+)$/', $path, $matches)) {
+        if (preg_match('/^[\/\\\\](?<modulePath>[\w.\-\/]*)\s(?<nodePath>[\w.\-\/]+)$/', $path, $matches)) {
             return [$matches['modulePath'], $matches['nodePath']];
         }
     }
