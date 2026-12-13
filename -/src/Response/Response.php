@@ -117,6 +117,8 @@ class Response extends Service
 
     public function cookie($name, $value = null, $timeout = false, $path = false)
     {
+        $value = (string)$value;
+
         if ($this->app->mode == App::REQUEST_MODE_XHR) {
             $this->cookies[] = [
                 'name'    => $name,
