@@ -73,7 +73,7 @@ __done()      // после
 | `_nodeNs($path=false)` | `nodeNs` (неймспейс узла) |
 | `_nodeInstance($path=false)` | `nodeId/instance` |
 | `_instance($force=false)` / `instance_($instance)` | чтение/установка инстанса |
-| `_p($path=false)` | абсолютный путь к узлу/методу относительно текущего |
+| `_p($path=false)` | абсолютный путь к узлу/методу относительно текущего (module-path, не namespace) |
 | `_callerP($path=false)` | `_p` у вызывающего |
 | `_methodAbsPath($name)` | `absPath:method` |
 | `_calledMethodIn($list)` | вызван ли текущий метод из списка |

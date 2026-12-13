@@ -75,6 +75,16 @@
 | `#modules/ewma-access:importCat` | `#` | handler | вызов обработчика |
 | `/main/view` | `/` | от корневого модуля | `modules/-` / `main/view` |
 
+### Правило: `\` — только namespace
+
+`\` всегда означает **namespace** модуля, а не путь модуля.
+
+- `\std\ui\auth login` — правильно.
+- `\std-ui-auth login` — ошибка: `std-ui-auth` — это **путь модуля**, а не namespace.
+- Путь модуля — только с `/`: `/std-ui-auth login`.
+
+`_p('>...')` возвращает module-path absolute (`/module-path node`), а не namespace. Для явных вызовов из кода используйте namespace (`\std\ui\auth login`).
+
 ## Подводные камни
 
 1. **Пробел — значимый разделитель.** `abc main` (модуль + узел) ≠ `abc main/view`. Лишний/недостающий пробел — самая частая ошибка.
