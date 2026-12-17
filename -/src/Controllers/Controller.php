@@ -523,7 +523,7 @@ class Controller
 
         $nodePath = false;
 
-        if (false !== strpos($rightPath, ':')) {
+        if (null !== $rightPath && false !== strpos($rightPath, ':')) {
             [$nodePath, $rightPath] = explode(':', $rightPath);
         }
 
@@ -542,7 +542,7 @@ class Controller
 
         $nodePath = false;
 
-        if (false !== strpos($rightPath, ':')) {
+        if (null !== $rightPath && false !== strpos($rightPath, ':')) {
             [$nodePath, $rightPath] = explode(':', $rightPath);
         }
 
@@ -561,7 +561,7 @@ class Controller
 
         $nodePath = false;
 
-        if (false !== strpos($rightPath, ':')) {
+        if (null !== $rightPath && false !== strpos($rightPath, ':')) {
             [$nodePath, $rightPath] = explode(':', $rightPath);
         }
 
