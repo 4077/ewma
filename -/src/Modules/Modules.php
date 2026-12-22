@@ -96,6 +96,10 @@ class Modules extends Service
     private function load()
     {
         foreach ($this->modulesByPath as $module) {
+            if (!$module) {
+                continue;
+            }
+
             Autoload::registerModule($module->namespace, $module->path, $module->dir);
 
             if ($module->path && $module->helpers) {
@@ -118,6 +122,10 @@ class Modules extends Service
         $modulesCache = [];
 
         foreach ($this->modulesByPath as $module) {
+            if (!$module) {
+                continue;
+            }
+
             $modulesCache[$module->id] = $module->toCacheFormat();
         }
 
@@ -127,6 +135,10 @@ class Modules extends Service
     private function saveToDb()
     {
         foreach ($this->modulesByPath as $module) {
+            if (!$module) {
+                continue;
+            }
+
             $model = \ewma\models\Module::where('namespace', $module->namespace)->first();
 
             if (!$model) {
@@ -451,6 +463,10 @@ class Modules extends Service
      */
     public function getByPath($path = '')
     {
+        if (null === $path) {
+            $path = '';
+        }
+
         if (!isset($this->modulesByPath[$path])) {
             if ($moduleCacheData = $this->cacheByPath[$path] ?? false) {
                 $module = Module::create($moduleCacheData);
@@ -472,6 +488,10 @@ class Modules extends Service
      */
     public function getByNamespace($namespace)
     {
+        if (null === $namespace) {
+            $namespace = '';
+        }
+
         if (!isset($this->modulesByNamespace[$namespace])) {
             if ($moduleCacheData = $this->cacheByNamespace[$namespace] ?? false) {
                 $module = Module::create($moduleCacheData);
@@ -495,6 +515,6 @@ class Modules extends Service
             $this->getByPath($path);
         }
 
-        return $this->modulesByPath;
+        return array_filter($this->modulesByPath);
     }
 }
