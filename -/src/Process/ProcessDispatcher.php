@@ -94,7 +94,7 @@ class ProcessDispatcher extends Service
         $this->xpidsMapRemove($xpid);
     }
 
-    public function clearTerminatedXPids()
+    public function cleanup()
     {
         $xpids = $this->getXPids();
 
@@ -109,6 +109,71 @@ class ProcessDispatcher extends Service
                 }
             }
         }
+
+        return $this->cleanupOrphanedPids();
+    }
+
+    public function clearTerminatedXPids()
+    {
+        return $this->cleanup();
+    }
+
+    public function cleanupOrphanedPids($graceSeconds = 60, $includeLegacy = false)
+    {
+        $now = time();
+        $removed = [];
+
+        foreach ($this->getPids() as $pid) {
+            $pidDir = $this->getPidDir($pid);
+
+            if (!is_dir($pidDir)) {
+                continue;
+            }
+
+            $mtime = filemtime($pidDir);
+            $callFilePath = $pidDir . '/call.json';
+
+            if (file_exists($callFilePath)) {
+                $mtime = max($mtime, filemtime($callFilePath));
+            }
+
+            if ($now - $mtime < $graceSeconds) {
+                continue;
+            }
+
+            $aliveLockPath = $pidDir . '/alive.lock';
+
+            if (!file_exists($aliveLockPath)) {
+                if (!$includeLegacy) {
+                    continue;
+                }
+            } else {
+                $lockHandle = @fopen($aliveLockPath, 'c+');
+
+                if (!$lockHandle) {
+                    continue;
+                }
+
+                if (!flock($lockHandle, LOCK_EX | LOCK_NB)) {
+                    fclose($lockHandle);
+                    continue;
+                }
+
+                flock($lockHandle, LOCK_UN);
+                fclose($lockHandle);
+            }
+
+            $xpid = trim((string)read($pidDir . '/xpid'));
+
+            if ($xpid) {
+                $this->removeXPid($xpid);
+            }
+
+            delete_dir($pidDir);
+            $removed[] = $pid;
+        }
+
+        return $removed;
     }
 
     public function getPidsDir()

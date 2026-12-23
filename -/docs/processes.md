@@ -17,6 +17,7 @@ proc/pids/<pid>/config.json    # { outputs: [файлы, куда дублиро
 proc/pids/<pid>/progress.json  # прогресс
 proc/pids/<pid>/signal         # текущий сигнал (см. Signals)
 proc/pids/<pid>/xpid           # внешний id процесса
+proc/pids/<pid>/alive.lock     # lock, удерживаемый живым процессом
 proc/locks/<md5>.lock          # блокировки (flock)
 proc/tmp/<name>.json           # временный вывод для wait()
 proc/xpids.json                # карта xpid -> pid
@@ -35,7 +36,9 @@ logs/proc.log                  # лог процессов
 - `create($path, $data)` — новый `Process` + `setCall`.
 - `open($pid)` / `openByXpid($xpid)` — открыть существующий процесс.
 - pid/xpid: `getNewPid/getNewXPid`; мапа `xpidsMapAdd/Remove/getPidByXPid`; `removeXPid`.
-- `clearTerminatedXPids()` — удаляет xpid-файлы, помеченные `terminated` старше 60 c.
+- `cleanup()` — удаляет terminated xpid-файлы старше 60 c и осиротевшие `proc/pids/<pid>` через `cleanupOrphanedPids()`.
+- `clearTerminatedXPids()` — алиас `cleanup()`.
+- `cleanupOrphanedPids($graceSeconds = 60, $includeLegacy = false)` — удаляет осиротевшие `proc/pids/<pid>`: папка старше grace-периода, `alive.lock` свободен (`flock` берётся). Папки без `alive.lock` (legacy) пропускаются, если `$includeLegacy` не true.
 - пути: `getPidDir/getXPidFilePath/getTmpOutputFilePath/getLockFile(Path)`.
 - `log()` — пишет в узел `\ewma~process`.
 
@@ -68,7 +71,8 @@ NONE = 0, PAUSE = 1, RESUME = 2, BREAK = 3, UPDATE_INPUT = 4
 - `boot()` — если задан `$app->getPid()` (мы в дочернем процессе), инициализирует файлы.
 - **`run()`** — `readInput()`, регистрирует `SIGTERM → break`, затем выполняет исходный вызов: `$app->c()->_call(getCall())->perform()`. Именно это вызывает `processHandler:handle`.
 - `handleIteration($sleepMs = false)` — обработка сигналов в цикле процесса (пауза до RESUME, `UPDATE_INPUT` → перечитать ввод, `BREAK` → вернуть `true`; опц. пауза). Используется воркерами (напр. `std-queue`).
-- `terminate()` — помечает xpid.json `terminated = time()` и удаляет `proc/pids/<pid>`.
+- `terminate()` — помечает xpid.json `terminated = time()`, удаляет `proc/pids/<pid>` и закрывает `alive.lock`.
+- `boot()` — открывает `proc/pids/<pid>/alive.lock` и держит `flock(LOCK_EX)` всё время жизни процесса; lock снимается ядром при завершении/падении процесса.
 - Вывод: `output_()/outputAA/RA/RR` → `output.json` + во все файлы из `config.outputs` + в `xpid.json`.
 - Ошибки: `error($message)` → в `config.errors` и `xpid.json`.
 - Прогресс: `progress($current, $total = null, $comment = false, $data = [])` (считает `percent`).
@@ -94,7 +98,7 @@ process()  // $app->process, если у текущего процесса ес�
 ## Управление и UI
 
 - Ядро `\ewma~process`:
-  - `main/process:clearTerminatedXPids`;
+  - `main/process:cleanup` (алиас `main/process:clearTerminatedXPids`);
   - `main/process/xhr:pause|resume|break` (по `xpid`) → `$app->processDispatcher->openByXpid(...)->pause()/resume()/break()`.
 - Модуль [ewma-process-dispatcher](../modules/ewma-process-dispatcher/README.md) — UI-просмотр `proc/pids/*` (pid, syspid, call/output/signal, mtime).
 - [std-queue](../modules/std-queue/README.md) — воркер в отдельном процессе, `handleIteration()` в цикле.

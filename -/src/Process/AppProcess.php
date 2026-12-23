@@ -45,6 +45,8 @@ class AppProcess extends Service
 
     private $progressFilePath;
 
+    private $aliveLockHandle;
+
     public function boot()
     {
         if ($pid = $this->app->getPid()) {
@@ -54,6 +56,12 @@ class AppProcess extends Service
             $this->xpid = read($this->pidDir . '/xpid');
 
             $this->initFiles();
+
+            $aliveLockPath = $this->pidDir . '/alive.lock';
+
+            if ($this->aliveLockHandle = @fopen($aliveLockPath, 'c+')) {
+                flock($this->aliveLockHandle, LOCK_EX);
+            }
         }
     }
 
@@ -195,6 +203,11 @@ class AppProcess extends Service
         jwrite($this->xpidFilePath, $xpidData);
 
         delete_dir($this->pidDir);
+
+        if (is_resource($this->aliveLockHandle)) {
+            fclose($this->aliveLockHandle);
+            $this->aliveLockHandle = null;
+        }
 
         $this->dispatcher->log('terminate pid=' . $this->pid);
     }

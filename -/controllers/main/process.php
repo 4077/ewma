@@ -2,8 +2,13 @@
 
 class Process extends \Controller
 {
+    public function cleanup()
+    {
+        return $this->app->processDispatcher->cleanup();
+    }
+
     public function clearTerminatedXPids()
     {
-        $this->app->processDispatcher->clearTerminatedXPids();
+        return $this->cleanup();
     }
 }

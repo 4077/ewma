@@ -51,6 +51,8 @@ class Process
 
         $process->initFiles($process->pidDir);
 
+        write($process->pidDir . '/alive.lock', '');
+
         return $process;
     }
 
