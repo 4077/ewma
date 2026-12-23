@@ -45,7 +45,7 @@ class AppProcess extends Service
 
     private $progressFilePath;
 
-    private $aliveLockHandle;
+    private static $aliveLockHandle;
 
     public function boot()
     {
@@ -57,10 +57,16 @@ class AppProcess extends Service
 
             $this->initFiles();
 
-            $aliveLockPath = $this->pidDir . '/alive.lock';
+            if (!self::$aliveLockHandle) {
+                $aliveLockPath = $this->pidDir . '/alive.lock';
 
-            if ($this->aliveLockHandle = @fopen($aliveLockPath, 'c+')) {
-                flock($this->aliveLockHandle, LOCK_EX);
+                if ($handle = @fopen($aliveLockPath, 'c+')) {
+                    if (flock($handle, LOCK_EX)) {
+                        self::$aliveLockHandle = $handle;
+                    } else {
+                        fclose($handle);
+                    }
+                }
             }
         }
     }
@@ -204,9 +210,10 @@ class AppProcess extends Service
 
         delete_dir($this->pidDir);
 
-        if (is_resource($this->aliveLockHandle)) {
-            fclose($this->aliveLockHandle);
-            $this->aliveLockHandle = null;
+        if (is_resource(self::$aliveLockHandle)) {
+            flock(self::$aliveLockHandle, LOCK_UN);
+            fclose(self::$aliveLockHandle);
+            self::$aliveLockHandle = null;
         }
 
         $this->dispatcher->log('terminate pid=' . $this->pid);
